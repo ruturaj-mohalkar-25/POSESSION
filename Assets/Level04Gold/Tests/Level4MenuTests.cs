@@ -181,10 +181,8 @@ namespace Possession.Level04Gold.Tests
             var vault = All<Level4Vault>().Single();
             Position(engineer, vault.OperatorPoint.position, Vector3.forward);
             Assert.That(vault.TryBeginInteraction(), Is.True);
-            vault.RotateDial(60f);
-            Assert.That(vault.TryConfirmAlignment(), Is.True);
-            vault.RotateDial(-120f);
-            Assert.That(vault.TryConfirmAlignment(), Is.True);
+            foreach (char digit in cipher.CodeText) vault.EnterDigit(digit - '0');
+            Assert.That(vault.TrySubmitCode(), Is.True);
             Assert.That(vault.TryOpenHandle(), Is.True);
             Assert.That(GameManager.Instance.CurrentState, Is.EqualTo(LevelState.Complete));
             Assert.That(Time.timeScale, Is.Zero);

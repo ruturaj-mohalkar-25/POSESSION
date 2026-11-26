@@ -9,10 +9,39 @@ namespace Possession.Level04Gold
         [SerializeField] private Renderer recoveredLamp;
         [SerializeField] private Level4AccessGate[] returnGates;
         private PossessionController player;
+        private static int lastGeneratedCode = -1;
 
         public bool Recovered { get; private set; }
         public Transform RecoveryPoint => recoveryPoint;
-        public static string Hint => "1 CW TRIANGLE • 2 CCW SQUARE";
+        public int Code { get; private set; }
+        public string CodeText => Code.ToString("0000");
+        public string Hint => "VAULT CODE  •  " + CodeText;
+
+        private void Awake()
+        {
+            do Code = Random.Range(1000, 10000);
+            while (Code == lastGeneratedCode);
+            lastGeneratedCode = Code;
+            RefreshWorldClue();
+        }
+
+        private void RefreshWorldClue()
+        {
+            foreach (var child in GetComponentsInChildren<Transform>(true))
+                if (child.name == "Clockwise triangle" || child.name == "Counterclockwise square")
+                    child.gameObject.SetActive(false);
+
+            foreach (var text in GetComponentsInChildren<TextMesh>(true))
+            {
+                if (!text.text.Contains("CW") && !text.name.Contains("CW")
+                    && !text.text.Contains("4-DIGIT") && !text.name.Contains("4-DIGIT")) continue;
+                text.name = "Changing four digit vault code";
+                text.text = "VAULT CODE  " + CodeText;
+                text.fontSize = 64;
+                text.characterSize = 1.05f;
+                text.color = new Color(.2f, 1f, 1f);
+            }
+        }
 
         public bool CanRecover(Transform actor)
         {

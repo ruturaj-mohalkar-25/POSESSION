@@ -117,6 +117,24 @@ namespace Possession.Level04Gold.Tests
             Assert.That(spirit.transform.lossyScale, Is.EqualTo(Vector3.one * 1.25f));
         }
 
+        [Test]
+        public void EachAttemptGetsANewFourDigitCodeAndTheUpperFloorClueShowsIt()
+        {
+            var first = Cipher();
+            Assert.That(first.Code, Is.InRange(1000, 9999));
+            Assert.That(first.CodeText, Does.Match("^[0-9]{4}$"));
+            Assert.That(first.GetComponentsInChildren<TextMesh>(true).Any(t => t.text.Contains(first.CodeText)), Is.True,
+                "The physical upper-floor clue must show the generated code.");
+            Assert.That(first.GetComponentsInChildren<Transform>(true)
+                .Where(t => t.name == "Clockwise triangle" || t.name == "Counterclockwise square")
+                .All(t => !t.gameObject.activeSelf), Is.True);
+
+            var nextAttempt = new GameObject("Next attempt cipher").AddComponent<Level4Cipher>();
+            Assert.That(nextAttempt.CodeText, Does.Match("^[0-9]{4}$"));
+            Assert.That(nextAttempt.Code, Is.Not.EqualTo(first.Code));
+            Object.DestroyImmediate(nextAttempt.gameObject);
+        }
+
         [UnityTest]
         public IEnumerator TargetDoorsLatchTheirOwnThreeTargetsIndependently()
         {
@@ -268,25 +286,23 @@ namespace Possession.Level04Gold.Tests
             Assert.That(possession.TryPossess(guard), Is.True);
             Assert.That(vault.TryBeginInteraction(), Is.False, "A Guard must not be treated as an Engineer.");
             Assert.That(vault.TryOpenHandle(), Is.False);
-            Assert.That(vault.AlignedSteps, Is.Zero);
+            Assert.That(vault.CodeAccepted, Is.False);
             Assert.That(vault.IsOpen, Is.False);
             yield return null;
         }
 
         [UnityTest]
-        public IEnumerator KnowingTheDialStopsCannotBypassPhysicalCipherRecovery()
+        public IEnumerator KnowingTheCodeCannotBypassPhysicalCipherRecovery()
         {
             yield return PrepareEngineerAtVault(recoverCipher: false);
             var vault = Vault();
             Assert.That(Cipher().Recovered, Is.False);
             Assert.That(vault.CanOperate(), Is.False);
             Assert.That(vault.TryBeginInteraction(), Is.False);
-            vault.RotateDial(60f);
-            Assert.That(vault.TryConfirmAlignment(), Is.False);
-            vault.RotateDial(-120f);
-            Assert.That(vault.TryConfirmAlignment(), Is.False);
+            EnterCode(vault, Cipher().CodeText);
+            Assert.That(vault.TrySubmitCode(), Is.False);
             Assert.That(vault.TryOpenHandle(), Is.False);
-            Assert.That(vault.AlignedSteps, Is.Zero);
+            Assert.That(vault.CodeAccepted, Is.False);
             Assert.That(vault.IsOpen, Is.False);
             Assert.That(GameManager.Instance.CurrentState, Is.EqualTo(LevelState.InProgress));
         }
@@ -407,42 +423,20 @@ namespace Possession.Level04Gold.Tests
         }
 
         [UnityTest]
-        public IEnumerator VaultExplainsEachDirectionStopAndFinalHandle()
+        public IEnumerator WrongCodeIsRejectedAndTheRecoveredCodeReleasesBothBolts()
         {
             yield return PrepareEngineerAtVault();
             var vault = Vault();
             Assert.That(vault.TryBeginInteraction(), Is.True);
-            var instruction = All<UnityEngine.UI.Text>().SingleOrDefault(t => t.name == "VaultInstruction");
-            Assert.That(instruction, Is.Not.Null, "Show the current action in plain language, not CW/CCW abbreviations alone.");
-            StringAssert.Contains("D / RIGHT", instruction.text);
-            StringAssert.Contains("TRIANGLE", instruction.text);
-            StringAssert.Contains("CONFIRM", instruction.text);
-            vault.RotateDial(60f); Assert.That(vault.TryConfirmAlignment(), Is.True);
-            StringAssert.Contains("A / LEFT", instruction.text);
-            StringAssert.Contains("SQUARE", instruction.text);
-            vault.RotateDial(-120f); Assert.That(vault.TryConfirmAlignment(), Is.True);
-            StringAssert.Contains("TURN HANDLE", instruction.text);
-        }
-
-        [UnityTest]
-        public IEnumerator WrongStopsAndDirectionsLeaveTheCurrentBoltUnchanged()
-        {
-            yield return PrepareEngineerAtVault();
-            var vault = Vault();
-            Assert.That(vault.TryBeginInteraction(), Is.True);
-            vault.RotateDial(30f);
-            Assert.That(vault.TryConfirmAlignment(), Is.False);
-            Assert.That(vault.AlignedSteps, Is.Zero);
-            vault.RotateDial(30f);
-            Assert.That(vault.TryConfirmAlignment(), Is.True);
-            Assert.That(vault.AlignedSteps, Is.EqualTo(1));
-            Assert.That(vault.TryOpenHandle(), Is.False, "One bolt must not release the final vault.");
-            vault.RotateDial(240f); // Square reached clockwise: the clue asks for counterclockwise.
-            Assert.That(vault.TryConfirmAlignment(), Is.False);
-            Assert.That(vault.AlignedSteps, Is.EqualTo(1));
-            vault.RotateDial(-10f); // A forgiving near-stop, now in the correct direction.
-            Assert.That(vault.TryConfirmAlignment(), Is.True);
-            Assert.That(vault.AlignedSteps, Is.EqualTo(2));
+            string wrong = Cipher().Code == 9999 ? "1000" : (Cipher().Code + 1).ToString("0000");
+            EnterCode(vault, wrong);
+            Assert.That(vault.TrySubmitCode(), Is.False);
+            Assert.That(vault.CodeAccepted, Is.False);
+            Assert.That(vault.EnteredCode, Is.Empty);
+            Assert.That(vault.TryOpenHandle(), Is.False);
+            EnterCode(vault, Cipher().CodeText);
+            Assert.That(vault.TrySubmitCode(), Is.True);
+            Assert.That(vault.CodeAccepted, Is.True);
             Assert.That(vault.IsOpen, Is.False, "The separate handle is the final action.");
         }
 
@@ -455,10 +449,8 @@ namespace Possession.Level04Gold.Tests
             int completions = 0;
             EventBus.LevelCompleted += () => completions++;
             Assert.That(vault.TryBeginInteraction(), Is.True);
-            vault.RotateDial(60f);
-            Assert.That(vault.TryConfirmAlignment(), Is.True);
-            vault.RotateDial(-120f);
-            Assert.That(vault.TryConfirmAlignment(), Is.True);
+            EnterCode(vault, Cipher().CodeText);
+            Assert.That(vault.TrySubmitCode(), Is.True);
             Assert.That(vault.TryOpenHandle(), Is.True);
             Assert.That(vault.IsOpen, Is.True);
             Assert.That(GameManager.Instance.CurrentState, Is.EqualTo(LevelState.Complete));
@@ -469,22 +461,22 @@ namespace Possession.Level04Gold.Tests
         }
 
         [UnityTest]
-        public IEnumerator ManualEjectionClosesTheControlsAndKeepsTheAlignedBolt()
+        public IEnumerator ManualEjectionClosesTheControlsAndKeepsTheAcceptedCode()
         {
             yield return PrepareEngineerAtVault();
             var vault = Vault();
             Assert.That(vault.TryBeginInteraction(), Is.True);
-            vault.RotateDial(60f);
-            Assert.That(vault.TryConfirmAlignment(), Is.True);
+            EnterCode(vault, Cipher().CodeText);
+            Assert.That(vault.TrySubmitCode(), Is.True);
             Assert.That(possession.TryEject(false), Is.True);
             yield return null;
             Assert.That(vault.IsInteracting, Is.False);
-            Assert.That(vault.AlignedSteps, Is.EqualTo(1));
+            Assert.That(vault.CodeAccepted, Is.True);
             Assert.That(vault.IsOpen, Is.False);
             Assert.That(Cipher().Recovered, Is.True);
             Assert.That(spirit.IsDamageProtected, Is.True);
             Assert.That(LowerEngineer().enabled, Is.True,
-                "Closing the dial must restore the host's normal shared controller.");
+                "Closing the keypad must restore the host's normal shared controller.");
         }
 
         [UnityTest]
@@ -495,24 +487,24 @@ namespace Possession.Level04Gold.Tests
             var engineer = LowerEngineer();
             var pause = All<GoldEndScreenPresentation>().Single();
             Assert.That(vault.TryBeginInteraction(), Is.True);
-            vault.RotateDial(60f);
-            Assert.That(vault.TryConfirmAlignment(), Is.True);
-            var overlay = All<Canvas>().Single(c => c.name == "Vault dial");
+            string code = Cipher().CodeText;
+            vault.EnterDigit(code[0] - '0');
+            vault.EnterDigit(code[1] - '0');
+            var overlay = All<Canvas>().Single(c => c.name == "Vault keypad");
             pause.Pause();
             float hostTime = possession.PossessTimer;
             float levelTime = GameManager.Instance.LevelTimer;
             yield return null;
             yield return new WaitForSecondsRealtime(.2f);
             Assert.That(pause.IsPaused && pause.PausePanel.activeInHierarchy, Is.True);
-            Assert.That(vault.IsInteracting, Is.True, "Pausing must keep the active operator and dial state.");
+            Assert.That(vault.IsInteracting, Is.True, "Pausing must keep the active operator and keypad state.");
             Assert.That(engineer.enabled, Is.False);
             Assert.That(overlay.gameObject.activeSelf, Is.False, "Vault controls must not cover the shared pause buttons.");
             Assert.That(possession.PossessTimer, Is.EqualTo(hostTime).Within(.001f));
             Assert.That(GameManager.Instance.LevelTimer, Is.EqualTo(levelTime).Within(.001f));
-            vault.RotateDial(-120f);
-            Assert.That(vault.TryConfirmAlignment(), Is.False);
-            Assert.That(vault.DialAngle, Is.EqualTo(60f));
-            Assert.That(vault.AlignedSteps, Is.EqualTo(1));
+            vault.EnterDigit(code[2] - '0');
+            Assert.That(vault.EnteredCode, Is.EqualTo(code.Substring(0, 2)));
+            Assert.That(vault.TrySubmitCode(), Is.False);
 
             pause.PausePanel.transform.Find("Pause Card/ResumeButton")
                 .GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
@@ -520,22 +512,23 @@ namespace Possession.Level04Gold.Tests
             Assert.That(pause.IsPaused, Is.False);
             Assert.That(vault.IsInteracting && overlay.gameObject.activeSelf, Is.True);
             Assert.That(engineer.enabled, Is.False);
-            vault.RotateDial(-120f);
-            Assert.That(vault.TryConfirmAlignment(), Is.True);
-            Assert.That(vault.AlignedSteps, Is.EqualTo(2));
+            vault.EnterDigit(code[2] - '0');
+            vault.EnterDigit(code[3] - '0');
+            Assert.That(vault.TrySubmitCode(), Is.True);
+            Assert.That(vault.CodeAccepted, Is.True);
             vault.EndInteraction();
             Assert.That(engineer.enabled, Is.True);
         }
 
         [UnityTest]
-        public IEnumerator TheNormalTimerContinuesAtTheDialAndForcedEjectionKeepsProgressAndShield()
+        public IEnumerator TheNormalTimerContinuesAtTheKeypadAndForcedEjectionKeepsProgressAndShield()
         {
             yield return PrepareEngineerAtVault();
             var vault = Vault();
             var engineer = LowerEngineer();
             Assert.That(vault.TryBeginInteraction(), Is.True);
-            vault.RotateDial(60f);
-            Assert.That(vault.TryConfirmAlignment(), Is.True);
+            EnterCode(vault, Cipher().CodeText);
+            Assert.That(vault.TrySubmitCode(), Is.True);
             float before = possession.PossessTimer;
             yield return new WaitForSeconds(.25f);
             Assert.That(possession.PossessTimer, Is.LessThan(before - .1f),
@@ -547,7 +540,7 @@ namespace Possession.Level04Gold.Tests
             Assert.That(possession.CurrentState, Is.EqualTo(PlayerState.Spirit));
             Assert.That(engineer.IsHostile, Is.True);
             Assert.That(vault.IsInteracting, Is.False);
-            Assert.That(vault.AlignedSteps, Is.EqualTo(1));
+            Assert.That(vault.CodeAccepted, Is.True);
             Assert.That(Cipher().Recovered, Is.True);
             Assert.That(possession.IsEjectShielded, Is.True);
             int hp = spirit.CurrentHP;
@@ -748,6 +741,11 @@ namespace Possession.Level04Gold.Tests
         private static Level4Vault Vault() => Object.FindFirstObjectByType<Level4Vault>();
         private static Level4Cipher Cipher() => Object.FindFirstObjectByType<Level4Cipher>();
         private static T[] All<T>() where T : Object => Object.FindObjectsByType<T>(FindObjectsSortMode.None);
+
+        private static void EnterCode(Level4Vault vault, string code)
+        {
+            foreach (char digit in code) vault.EnterDigit(digit - '0');
+        }
 
         private static void FreezeAutonomousBodies()
         {

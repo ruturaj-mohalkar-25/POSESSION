@@ -387,14 +387,14 @@ namespace Possession.Level04Gold.Tests
             Position(engineer, vault.OperatorPoint.position + Vector3.back * .4f, Vector3.forward);
             Set(player, "possessTimer", 6f);
             Assert.That(vault.TryBeginInteraction(), Is.True);
-            Assert.That(engineer.enabled, Is.False, "The dial pauses movement while the body remains possessed.");
+            Assert.That(engineer.enabled, Is.False, "The keypad pauses movement while the body remains possessed.");
             yield return null;
             yield return null;
             var hud = All<HUDManager>().Single();
             Assert.That(Read<Text>(hud, "healthText").gameObject.activeInHierarchy, Is.True);
             Assert.That(Read<Text>(hud, "levelTimerText").gameObject.activeInHierarchy, Is.True);
             Assert.That(Read<GameObject>(hud, "possessTimerGroup").activeSelf, Is.True);
-            var panel = NamedRect("Mechanical lock");
+            var panel = NamedRect("Digital lock");
             AssertNoSharedStatusOverlap(panel, hud);
             Assert.That(NamedRect("FloorStatus").gameObject.activeInHierarchy, Is.False);
             Assert.That(NamedRect("ActionPrompt").gameObject.activeInHierarchy, Is.False);
