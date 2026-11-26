@@ -42,6 +42,43 @@ namespace Possession.Level04Gold
                 text.transform.localScale *= 1.35f;
                 text.color = new Color(.2f, 1f, 1f);
             }
+
+            CreateFloatingCodeDisplay();
+        }
+
+        private void CreateFloatingCodeDisplay()
+        {
+            if (recoveryPoint == null || transform.Find("Second floor vault code display") != null) return;
+
+            var display = new GameObject("Second floor vault code display", typeof(TextMesh));
+            display.layer = 2;
+            display.transform.SetParent(transform, true);
+            var text = display.GetComponent<TextMesh>();
+            text.text = "VAULT CODE\n" + CodeText;
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = 80;
+            text.characterSize = .13f;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.fontStyle = FontStyle.Bold;
+            text.color = new Color(.25f, 1f, 1f);
+            var textRenderer = text.GetComponent<MeshRenderer>();
+            textRenderer.sharedMaterial = text.font.material;
+            textRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            textRenderer.receiveShadows = false;
+
+            var backing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            backing.name = "Code display backing";
+            backing.layer = 2;
+            backing.transform.SetParent(display.transform, false);
+            Destroy(backing.GetComponent<Collider>());
+            var backingRenderer = backing.GetComponent<Renderer>();
+            var panelMaterial = Resources.Load<Material>("Gold/DoorFrame");
+            if (panelMaterial != null) backingRenderer.sharedMaterial = panelMaterial;
+
+            var worldLabel = display.AddComponent<WorldLabel>();
+            worldLabel.Init(recoveryPoint, new Vector3(0f, 2.5f, 0f), null, null, "", null,
+                false, backingRenderer);
         }
 
         public bool CanRecover(Transform actor)
