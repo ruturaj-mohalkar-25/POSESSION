@@ -37,8 +37,9 @@ namespace Possession.Level04Gold
                     && !text.text.Contains("4-DIGIT") && !text.name.Contains("4-DIGIT")) continue;
                 text.name = "Changing four digit vault code";
                 text.text = "VAULT CODE  " + CodeText;
-                text.fontSize = 64;
-                text.characterSize = 1.05f;
+                text.fontSize = 72;
+                text.characterSize = 1.2f;
+                text.transform.localScale *= 1.35f;
                 text.color = new Color(.2f, 1f, 1f);
             }
         }

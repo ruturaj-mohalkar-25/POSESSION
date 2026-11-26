@@ -247,7 +247,7 @@ namespace Possession.Level04Gold
 
             Label(panel.transform, "ENTER RECOVERED 4-DIGIT CODE", new Vector2(0, 250), new Vector2(520, 36), 21, GoldTheme.Teal);
             var display = ImageNode(panel.transform, "Code display", new Vector2(0, 196), new Vector2(420, 72), GoldTheme.Secondary);
-            codeText = Label(display.transform, "––––", Vector2.zero, new Vector2(390, 62), 42, GoldTheme.TextColor, "EnteredCode");
+            codeText = Label(display.transform, "––––", Vector2.zero, new Vector2(390, 62), 52, GoldTheme.TextColor, "EnteredCode");
             boltOne = ImageNode(panel.transform, "Bolt one", new Vector2(-238, 196), new Vector2(20, 52), GoldTheme.Secondary);
             boltTwo = ImageNode(panel.transform, "Bolt two", new Vector2(238, 196), new Vector2(20, 52), GoldTheme.Secondary);
 

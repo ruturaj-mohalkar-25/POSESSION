@@ -191,7 +191,7 @@ namespace Possession.Level04Gold
             var heading = GoldTheme.Label(cipherPanel.transform, "CipherHeading", "CIPHER RECOVERED", 17,
                 new Vector2(0, .53f), Vector2.one, TextAnchor.MiddleRight);
             heading.color = GoldTheme.Teal;
-            cipherNote = GoldTheme.Label(cipherPanel.transform, "CipherNote", "", 18,
+            cipherNote = GoldTheme.Label(cipherPanel.transform, "CipherNote", "", 26,
                 Vector2.zero, new Vector2(1, .54f), TextAnchor.MiddleRight);
             cipherPanel.SetActive(false);
 
