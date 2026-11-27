@@ -125,6 +125,9 @@ namespace Possession.Level04Gold.Tests
             Assert.That(first.CodeText, Does.Match("^[0-9]{4}$"));
             Assert.That(first.GetComponentsInChildren<TextMesh>(true).Any(t => t.text.Contains(first.CodeText)), Is.False,
                 "The upper-floor terminal must hide the generated code until the cipher is accessed.");
+            Assert.That(first.GetComponentsInChildren<WorldLabel>(true), Is.Empty,
+                "The cipher display must be fixed to the wall rather than floating toward the camera.");
+            Assert.That(first.transform.Find("Digital board frame"), Is.Not.Null);
             Assert.That(first.GetComponentsInChildren<Transform>(true)
                 .Where(t => t.name == "Clockwise triangle" || t.name == "Counterclockwise square")
                 .All(t => !t.gameObject.activeSelf), Is.True);

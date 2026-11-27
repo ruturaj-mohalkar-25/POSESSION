@@ -30,48 +30,77 @@ namespace Possession.Level04Gold
 
         private void BuildCipherTerminal()
         {
+            TextMesh screen = null;
             foreach (var child in GetComponentsInChildren<Transform>(true))
                 if (child.name == "Clockwise triangle" || child.name == "Counterclockwise square")
                     child.gameObject.SetActive(false);
 
             foreach (var text in GetComponentsInChildren<TextMesh>(true))
             {
-                if (!text.text.Contains("CW") && !text.name.Contains("CW")
-                    && !text.text.Contains("4-DIGIT") && !text.name.Contains("4-DIGIT")) continue;
-                text.gameObject.SetActive(false);
+                bool oldClue = text.text.Contains("CW") || text.name.Contains("CW")
+                    || text.text.Contains("4-DIGIT") || text.name.Contains("4-DIGIT");
+                if (oldClue && screen == null) screen = text;
+                else if (oldClue || text.name == "VAULT CIPHER") text.gameObject.SetActive(false);
             }
 
-            if (recoveryPoint == null || transform.Find("Upper floor cipher terminal") != null) return;
-
-            var display = new GameObject("Upper floor cipher terminal", typeof(TextMesh));
-            display.layer = 2;
-            display.transform.SetParent(transform, true);
-            terminalText = display.GetComponent<TextMesh>();
+            if (recoveryPoint == null) return;
+            if (screen == null)
+            {
+                var display = new GameObject("Cipher screen text", typeof(TextMesh));
+                display.transform.SetParent(transform, false);
+                screen = display.GetComponent<TextMesh>();
+            }
+            terminalText = screen;
+            terminalText.gameObject.name = "Cipher screen text";
+            terminalText.gameObject.layer = 2;
+            terminalText.gameObject.SetActive(true);
+            terminalText.transform.SetParent(transform, false);
+            terminalText.transform.localPosition = new Vector3(0f, 0f, -.19f);
+            terminalText.transform.localRotation = Quaternion.identity;
+            terminalText.transform.localScale = Vector3.one * .045f;
             terminalText.text = "CIPHER TERMINAL\n[F] ACCESS";
             terminalText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             terminalText.fontSize = 64;
-            terminalText.characterSize = .09f;
+            terminalText.characterSize = 1f;
             terminalText.anchor = TextAnchor.MiddleCenter;
             terminalText.alignment = TextAlignment.Center;
             terminalText.fontStyle = FontStyle.Bold;
+            terminalText.richText = true;
             terminalText.color = new Color(.25f, 1f, 1f);
             var textRenderer = terminalText.GetComponent<MeshRenderer>();
             textRenderer.sharedMaterial = terminalText.font.material;
             textRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             textRenderer.receiveShadows = false;
 
-            var backing = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            backing.name = "Code display backing";
-            backing.layer = 2;
-            backing.transform.SetParent(display.transform, false);
-            Destroy(backing.GetComponent<Collider>());
-            var backingRenderer = backing.GetComponent<Renderer>();
-            var panelMaterial = Resources.Load<Material>("Gold/DoorFrame");
-            if (panelMaterial != null) backingRenderer.sharedMaterial = panelMaterial;
+            if (transform.Find("Digital board frame") == null) BuildWallBoardFrame();
+        }
 
-            var worldLabel = display.AddComponent<WorldLabel>();
-            worldLabel.Init(recoveryPoint, new Vector3(0f, 1.65f, 0f), null, null, "", null,
-                false, backingRenderer);
+        private void BuildWallBoardFrame()
+        {
+            var frame = new GameObject("Digital board frame").transform;
+            frame.SetParent(transform, false);
+            var metal = Resources.Load<Material>("Gold/Wall");
+            var cyan = Resources.Load<Material>("Gold/Teal");
+            var amber = Resources.Load<Material>("Gold/DoorBrass");
+            PanelPart(frame, "Top metal frame", new Vector3(0f, 1.5f, -.12f), new Vector3(6.35f, .18f, .18f), metal);
+            PanelPart(frame, "Bottom metal frame", new Vector3(0f, -1.5f, -.12f), new Vector3(6.35f, .18f, .18f), metal);
+            PanelPart(frame, "Left metal frame", new Vector3(-3.1f, 0f, -.12f), new Vector3(.18f, 3.15f, .18f), metal);
+            PanelPart(frame, "Right metal frame", new Vector3(3.1f, 0f, -.12f), new Vector3(.18f, 3.15f, .18f), metal);
+            PanelPart(frame, "Left cyan edge", new Vector3(-2.88f, 0f, -.2f), new Vector3(.06f, 2.35f, .06f), cyan);
+            PanelPart(frame, "Right cyan edge", new Vector3(2.88f, 0f, -.2f), new Vector3(.06f, 2.35f, .06f), cyan);
+            PanelPart(frame, "Amber access pad", new Vector3(0f, -1.72f, -.2f), new Vector3(.75f, .25f, .12f), amber);
+        }
+
+        private static void PanelPart(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.layer = 2;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            Destroy(part.GetComponent<Collider>());
+            if (material != null) part.GetComponent<Renderer>().sharedMaterial = material;
         }
 
         private IEnumerator RevealCode()
@@ -83,7 +112,8 @@ namespace Possession.Level04Gold
                 yield return new WaitForSeconds(.18f);
             }
             IsCodeRevealed = true;
-            if (terminalText != null) terminalText.text = "VAULT CODE\n" + CodeText + "\nMEMORIZE THIS CODE";
+            if (terminalText != null)
+                terminalText.text = "VAULT CODE\n<size=110>" + CodeText + "</size>\n<size=42>MEMORIZE THIS CODE</size>";
             if (recoveredLamp != null) recoveredLamp.material.color = new Color(.25f, 1f, .6f);
         }
 
