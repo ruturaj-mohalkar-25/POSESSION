@@ -11,6 +11,7 @@ namespace Possession.Level04Gold
         [SerializeField] private Level4AccessGate[] returnGates;
         private PossessionController player;
         private TextMesh terminalText;
+        private Transform leftShutter, rightShutter, accessLever;
         private static int lastGeneratedCode = -1;
 
         public bool Recovered { get; private set; }
@@ -79,19 +80,31 @@ namespace Possession.Level04Gold
         {
             var frame = new GameObject("Digital board frame").transform;
             frame.SetParent(transform, false);
-            var metal = Resources.Load<Material>("Gold/Wall");
+            var metal = Resources.Load<Material>("Gold/DoorFrame");
             var cyan = Resources.Load<Material>("Gold/Teal");
-            var amber = Resources.Load<Material>("Gold/DoorBrass");
-            PanelPart(frame, "Top metal frame", new Vector3(0f, 1.5f, -.12f), new Vector3(6.35f, .18f, .18f), metal);
-            PanelPart(frame, "Bottom metal frame", new Vector3(0f, -1.5f, -.12f), new Vector3(6.35f, .18f, .18f), metal);
-            PanelPart(frame, "Left metal frame", new Vector3(-3.1f, 0f, -.12f), new Vector3(.18f, 3.15f, .18f), metal);
-            PanelPart(frame, "Right metal frame", new Vector3(3.1f, 0f, -.12f), new Vector3(.18f, 3.15f, .18f), metal);
-            PanelPart(frame, "Left cyan edge", new Vector3(-2.88f, 0f, -.2f), new Vector3(.06f, 2.35f, .06f), cyan);
-            PanelPart(frame, "Right cyan edge", new Vector3(2.88f, 0f, -.2f), new Vector3(.06f, 2.35f, .06f), cyan);
-            PanelPart(frame, "Amber access pad", new Vector3(0f, -1.72f, -.2f), new Vector3(.75f, .25f, .12f), amber);
+            var bronze = Resources.Load<Material>("Gold/DoorBrass");
+            PanelPart(frame, "Top archive frame", new Vector3(0f, 1.52f, -.15f), new Vector3(6.55f, .25f, .24f), metal);
+            PanelPart(frame, "Bottom archive frame", new Vector3(0f, -1.52f, -.15f), new Vector3(6.55f, .25f, .24f), bronze);
+            PanelPart(frame, "Left archive frame", new Vector3(-3.18f, 0f, -.15f), new Vector3(.28f, 3.25f, .24f), bronze);
+            PanelPart(frame, "Right archive frame", new Vector3(3.18f, 0f, -.15f), new Vector3(.28f, 3.25f, .24f), bronze);
+            PanelPart(frame, "Top cyan status", new Vector3(0f, 1.38f, -.29f), new Vector3(1.4f, .07f, .07f), cyan);
+            PanelPart(frame, "Left cyan status", new Vector3(-2.92f, 1.1f, -.29f), new Vector3(.14f, .14f, .08f), cyan);
+            PanelPart(frame, "Right cyan status", new Vector3(2.92f, 1.1f, -.29f), new Vector3(.14f, .14f, .08f), cyan);
+
+            leftShutter = PanelPart(frame, "Left archive shutter", new Vector3(-1.48f, 0f, -.28f), new Vector3(2.92f, 2.68f, .12f), bronze);
+            rightShutter = PanelPart(frame, "Right archive shutter", new Vector3(1.48f, 0f, -.28f), new Vector3(2.92f, 2.68f, .12f), bronze);
+            for (int i = -2; i <= 2; i++)
+            {
+                PanelPart(leftShutter, "Left shutter rib", new Vector3(0f, i * .19f, -.58f), new Vector3(.92f, .045f, .08f), metal);
+                PanelPart(rightShutter, "Right shutter rib", new Vector3(0f, i * .19f, -.58f), new Vector3(.92f, .045f, .08f), metal);
+            }
+
+            var leverBase = PanelPart(frame, "Lever base", new Vector3(0f, -1.8f, -.2f), new Vector3(.75f, .42f, .18f), metal);
+            accessLever = PanelPart(leverBase, "Amber access lever", new Vector3(.32f, 0f, -.65f), new Vector3(.75f, .12f, .12f), bronze);
+            accessLever.localRotation = Quaternion.Euler(0f, 0f, 20f);
         }
 
-        private static void PanelPart(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
+        private static Transform PanelPart(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
         {
             var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
             part.name = name;
@@ -101,19 +114,31 @@ namespace Possession.Level04Gold
             part.transform.localScale = scale;
             Destroy(part.GetComponent<Collider>());
             if (material != null) part.GetComponent<Renderer>().sharedMaterial = material;
+            return part.transform;
         }
 
         private IEnumerator RevealCode()
         {
             string[] frames = { "DECRYPTING\n[----]", "DECRYPTING\n[#---]", "DECRYPTING\n[###-]", "DECRYPTING\n[####]" };
-            foreach (string frame in frames)
+            Vector3 leftClosed = leftShutter != null ? leftShutter.localPosition : Vector3.zero;
+            Vector3 rightClosed = rightShutter != null ? rightShutter.localPosition : Vector3.zero;
+            Quaternion leverStart = accessLever != null ? accessLever.localRotation : Quaternion.identity;
+            const float duration = .9f;
+            for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
             {
-                if (terminalText != null) terminalText.text = frame;
-                yield return new WaitForSeconds(.18f);
+                float progress = Mathf.Clamp01(elapsed / duration);
+                float eased = Mathf.SmoothStep(0f, 1f, progress);
+                if (leftShutter != null) leftShutter.localPosition = Vector3.Lerp(leftClosed, new Vector3(-3.45f, 0f, leftClosed.z), eased);
+                if (rightShutter != null) rightShutter.localPosition = Vector3.Lerp(rightClosed, new Vector3(3.45f, 0f, rightClosed.z), eased);
+                if (accessLever != null) accessLever.localRotation = Quaternion.Slerp(leverStart, Quaternion.Euler(0f, 0f, -38f), eased);
+                if (terminalText != null) terminalText.text = frames[Mathf.Min(frames.Length - 1, Mathf.FloorToInt(progress * frames.Length))];
+                yield return null;
             }
+            if (leftShutter != null) leftShutter.localPosition = new Vector3(-3.45f, 0f, leftClosed.z);
+            if (rightShutter != null) rightShutter.localPosition = new Vector3(3.45f, 0f, rightClosed.z);
             IsCodeRevealed = true;
             if (terminalText != null)
-                terminalText.text = "VAULT CODE\n<size=110>" + CodeText + "</size>\n<size=42>MEMORIZE THIS CODE</size>";
+                terminalText.text = "<size=42>VAULT CODE</size>\n<size=150>" + CodeText + "</size>\n<size=36>MEMORIZE THIS CODE</size>";
             if (recoveredLamp != null) recoveredLamp.material.color = new Color(.25f, 1f, .6f);
         }
 

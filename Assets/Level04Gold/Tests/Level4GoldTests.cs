@@ -128,6 +128,8 @@ namespace Possession.Level04Gold.Tests
             Assert.That(first.GetComponentsInChildren<WorldLabel>(true), Is.Empty,
                 "The cipher display must be fixed to the wall rather than floating toward the camera.");
             Assert.That(first.transform.Find("Digital board frame"), Is.Not.Null);
+            Assert.That(first.transform.Find("Digital board frame/Left archive shutter"), Is.Not.Null);
+            Assert.That(first.transform.Find("Digital board frame/Right archive shutter"), Is.Not.Null);
             Assert.That(first.GetComponentsInChildren<Transform>(true)
                 .Where(t => t.name == "Clockwise triangle" || t.name == "Counterclockwise square")
                 .All(t => !t.gameObject.activeSelf), Is.True);
@@ -349,11 +351,15 @@ namespace Possession.Level04Gold.Tests
             yield return null;
             Physics.SyncTransforms();
             Assert.That(cipher.CanRecover(engineer.transform), Is.True);
+            var leftShutter = cipher.transform.Find("Digital board frame/Left archive shutter");
+            float closedX = leftShutter.localPosition.x;
             Assert.That(cipher.TryRecover(engineer.transform), Is.True);
             Assert.That(cipher.Recovered, Is.True);
             Assert.That(cipher.IsCodeRevealed, Is.False);
-            yield return new WaitForSeconds(.9f);
+            yield return new WaitForSeconds(1.1f);
             Assert.That(cipher.IsCodeRevealed, Is.True);
+            Assert.That(leftShutter.localPosition.x, Is.LessThan(closedX - 1.5f),
+                "The archive shutter must visibly slide open during decryption.");
             Assert.That(cipher.GetComponentsInChildren<TextMesh>(true).Any(t => t.text.Contains(cipher.CodeText)), Is.True,
                 "The terminal must reveal the code after its decrypt animation.");
             Assert.That(possession.TryEject(false), Is.True);

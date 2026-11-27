@@ -57,7 +57,7 @@ namespace Possession.Level04Gold.Tests
             yield return PossessEngineerAtCipher();
             var cipher = All<Level4Cipher>().Single();
             Assert.That(cipher.TryRecover(player.PossessedEnemy.transform), Is.True);
-            yield return new WaitForSeconds(.9f);
+            yield return new WaitForSeconds(1.1f);
             Canvas.ForceUpdateCanvases();
             Assert.That(NamedRect("RecoveredCipher").gameObject.activeInHierarchy, Is.True);
             AssertNoSharedStatusOverlap(status, hud);
