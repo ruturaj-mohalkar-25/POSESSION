@@ -118,13 +118,13 @@ namespace Possession.Level04Gold.Tests
         }
 
         [Test]
-        public void EachAttemptGetsANewFourDigitCodeAndTheUpperFloorClueShowsIt()
+        public void EachAttemptGetsANewFourDigitCodeButDoesNotRevealItBeforeAccess()
         {
             var first = Cipher();
             Assert.That(first.Code, Is.InRange(1000, 9999));
             Assert.That(first.CodeText, Does.Match("^[0-9]{4}$"));
-            Assert.That(first.GetComponentsInChildren<TextMesh>(true).Any(t => t.text.Contains(first.CodeText)), Is.True,
-                "The physical upper-floor clue must show the generated code.");
+            Assert.That(first.GetComponentsInChildren<TextMesh>(true).Any(t => t.text.Contains(first.CodeText)), Is.False,
+                "The upper-floor terminal must hide the generated code until the cipher is accessed.");
             Assert.That(first.GetComponentsInChildren<Transform>(true)
                 .Where(t => t.name == "Clockwise triangle" || t.name == "Counterclockwise square")
                 .All(t => !t.gameObject.activeSelf), Is.True);
@@ -348,6 +348,11 @@ namespace Possession.Level04Gold.Tests
             Assert.That(cipher.CanRecover(engineer.transform), Is.True);
             Assert.That(cipher.TryRecover(engineer.transform), Is.True);
             Assert.That(cipher.Recovered, Is.True);
+            Assert.That(cipher.IsCodeRevealed, Is.False);
+            yield return new WaitForSeconds(.9f);
+            Assert.That(cipher.IsCodeRevealed, Is.True);
+            Assert.That(cipher.GetComponentsInChildren<TextMesh>(true).Any(t => t.text.Contains(cipher.CodeText)), Is.True,
+                "The terminal must reveal the code after its decrypt animation.");
             Assert.That(possession.TryEject(false), Is.True);
             yield return null;
             Assert.That(cipher.Recovered, Is.True, "The recovered objective must survive returning to Spirit.");

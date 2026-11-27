@@ -53,9 +53,10 @@ namespace Possession.Level04Gold
             Vector3 p = body.position;
             if (roomTitle != null) roomTitle.text = p.y > 3.5f ? "UPPER FLOOR" : "LOWER FLOOR";
             bool recovered = cipher != null && cipher.Recovered;
+            bool revealed = cipher != null && cipher.IsCodeRevealed;
             if (cipherNote != null) cipherNote.text = cipher != null ? cipher.Hint : "VAULT CODE UNAVAILABLE";
-            if (cipherPanel != null) cipherPanel.SetActive(recovered);
-            if (statusRect != null) statusRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, recovered ? 108f : 44f);
+            if (cipherPanel != null) cipherPanel.SetActive(revealed);
+            if (statusRect != null) statusRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, revealed ? 108f : 44f);
             if (hud != null) hud.SetLevelObjective(
                 !recovered ? galleryDoor != null && !galleryDoor.IsOpen
                     ? "1/4  GUARD • OPEN THE GALLERY"
