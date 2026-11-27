@@ -241,11 +241,13 @@ namespace Possession
             Vector3 centerOffset = transform.TransformVector(capsule.center);
 
             // Prefer behind, then rear diagonals, sides, and finally the front.
-            // Try both clearances for each direction without crossing solid geometry.
+            // Try several clearances for each direction without crossing solid geometry.
+            // Large hosts and upper-floor furniture can need more room than the first
+            // two rings; prefer the current body before the old possession point.
             float[] angles = { 0f, 45f, -45f, 90f, -90f, 135f, -135f, 180f };
             foreach (float angle in angles)
             {
-                for (int ring = 0; ring < 2; ring++)
+                for (int ring = 0; ring < 6; ring++)
                 {
                     Vector3 direction = Quaternion.AngleAxis(angle, Vector3.up)
                         * -lastHostForward;

@@ -540,6 +540,14 @@ namespace Possession.Level04Gold.Tests
             yield return PrepareEngineerAtVault();
             var vault = Vault();
             var engineer = LowerEngineer();
+            float forcedEjectDistance = float.PositiveInfinity;
+            EventBus.Ejected += (host, forced) =>
+            {
+                if (host != engineer || !forced) return;
+                Vector3 offset = spirit.transform.position - engineer.transform.position;
+                offset.y = 0f;
+                forcedEjectDistance = offset.magnitude;
+            };
             Assert.That(vault.TryBeginInteraction(), Is.True);
             EnterCode(vault, Cipher().CodeText);
             Assert.That(vault.TrySubmitCode(), Is.True);
@@ -552,6 +560,8 @@ namespace Possession.Level04Gold.Tests
             while (possession.CurrentState != PlayerState.Spirit && Time.time < deadline) yield return null;
             Time.timeScale = 1f;
             Assert.That(possession.CurrentState, Is.EqualTo(PlayerState.Spirit));
+            Assert.That(forcedEjectDistance, Is.LessThan(5f),
+                "Forced ejection must restore the Spirit beside the Engineer's current body, not at the old possession point.");
             Assert.That(engineer.IsHostile, Is.True);
             Assert.That(vault.IsInteracting, Is.False);
             Assert.That(vault.CodeAccepted, Is.True);
