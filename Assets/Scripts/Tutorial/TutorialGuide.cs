@@ -119,6 +119,7 @@ namespace Possession
             MarkLayoutWallsFadeable();
             HideEnemyNameTags();
             BuildCheckeredExit();
+            SecureExitBoundary();
             _ = HeavyRoomStartZ; // remember where the door sits before it opens
             ChargeHUDInstaller.ShowKeyHints = false; // the objective bar already names the key
             gameObject.AddComponent<TutorialOverlay>().Initialize(this);
@@ -139,6 +140,38 @@ namespace Possession
                 PopupState.Heavy => 14f,
                 _ => 0f
             };
+        }
+
+        private void SecureExitBoundary()
+        {
+            if (exitTrigger == null || spirit == null) return;
+
+            // Keep the lower edge fixed and catch the full legal jump, including the body height.
+            float gravity = Mathf.Max(.01f, Mathf.Abs(Physics.gravity.y));
+            float jumpHeight = spirit.JumpSpeed * spirit.JumpSpeed / (2f * gravity);
+            var body = spirit.GetComponent<Collider>();
+            float height = jumpHeight + (body != null ? body.bounds.size.y : 2f) + 1f;
+            var size = exitTrigger.size;
+            var centre = exitTrigger.center;
+            float localHeight = Mathf.Max(size.y, height / Mathf.Abs(exitTrigger.transform.lossyScale.y));
+            centre.y += (localHeight - size.y) * .5f;
+            size.y = localHeight;
+            exitTrigger.center = centre;
+            exitTrigger.size = size;
+
+            // Unfinished runs must stop on solid ground too; the finish trigger is not a wall.
+            var floor = GameObject.Find("Exit_Floor");
+            if (floor == null || !floor.TryGetComponent<Collider>(out var floorCollider)) return;
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.name = "TutorialExitBackWall";
+            wall.transform.SetParent(floor.transform.parent, true);
+            Bounds bounds = floorCollider.bounds;
+            wall.transform.position = new Vector3(bounds.center.x, bounds.max.y + height * .5f, bounds.max.z);
+            wall.transform.localScale = new Vector3(bounds.size.x + .5f, height, .5f);
+            var side = GameObject.Find("Exit_West");
+            if (side != null && side.TryGetComponent<Renderer>(out var renderer))
+                wall.GetComponent<Renderer>().sharedMaterial = renderer.sharedMaterial;
+            wall.AddComponent<VisibilityOccluder>();
         }
 
         public void DismissPopup() => ShowPopup(PopupState.None);
