@@ -28,7 +28,7 @@ namespace Possession.Tests
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;yield return null;
             var menu=Object.FindFirstObjectByType<MainMenuController>();
-            foreach(string name in new[]{"PlayButton","AvatarButton","HowToPlayButton","CharactersButton"})AssertClickable(menu,name);
+            foreach(string name in new[]{"PlayButton","AvatarButton","CharactersButton"})AssertClickable(menu,name);
             menu.OnPlayButton();yield return null;Canvas.ForceUpdateCanvases();
             AssertClickable(menu,"BackButton");
             Assert.That(menu.GetComponentsInChildren<RawImage>().All(i=>i.texture!=null),Is.True);
@@ -55,8 +55,39 @@ namespace Possession.Tests
             }
             menu.GetComponentsInChildren<Button>().Single(b=>b.name=="CharacterGuideBackButton").onClick.Invoke();
             yield return null;
-            foreach(string name in new[]{"PlayButton","AvatarButton","HowToPlayButton","CharactersButton"})AssertClickable(menu,name);
+            foreach(string name in new[]{"PlayButton","AvatarButton","CharactersButton"})AssertClickable(menu,name);
             Assert.That(Object.FindFirstObjectByType<CharacterGuideView>(),Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator Level0CardComesFirstAndLocksTheCampaignUntilItIsDone()
+        {
+            const string progressKey="Possession.LevelsUnlocked",level0Key="Possession.Level0Done";
+            bool hadProgress=PlayerPrefs.HasKey(progressKey),hadLevel0=PlayerPrefs.HasKey(level0Key);
+            int progress=PlayerPrefs.GetInt(progressKey),level0=PlayerPrefs.GetInt(level0Key);
+            CampaignProgress.Reset();CampaignProgress.Set(3); // saved progress alone must not skip Level 0
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                var menu=Object.FindFirstObjectByType<MainMenuController>();
+                menu.OnPlayButton();yield return null;
+                Assert.That(menu.SelectedLevelIndex,Is.EqualTo(MainMenuController.Level0Index));
+                Assert.That(menu.CanPlayLevel(MainMenuController.Level0Index),Is.True);
+                for(int i=0;i<CampaignLevels.PlayableSceneNames.Length;i++)Assert.That(menu.CanPlayLevel(i),Is.False,"Level "+(i+1));
+                var card=menu.GetComponentsInChildren<Button>(true).Single(b=>b.name=="Level0Button");
+                Assert.That(card.interactable && card.GetComponentInChildren<Text>().text=="LEVEL 0",Is.True);
+                Assert.That(card.transform.parent.GetSiblingIndex(),Is.LessThan(menu.GetComponentsInChildren<Transform>(true)
+                    .Single(t=>t.name=="Level 1 border").GetSiblingIndex()),"Level 0 sits before Level 1");
+                Assert.That(menu.GetComponentsInChildren<Text>(true).Any(t=>t.text=="PLAY LEVEL 0"),Is.True);
+                Assert.That(menu.GetComponentsInChildren<Text>(true).Count(t=>t.text=="FINISH LEVEL 0"),Is.EqualTo(4));
+            }
+            finally
+            {
+                if(hadProgress)PlayerPrefs.SetInt(progressKey,progress);else PlayerPrefs.DeleteKey(progressKey);
+                if(hadLevel0)PlayerPrefs.SetInt(level0Key,level0);else PlayerPrefs.DeleteKey(level0Key);
+                PlayerPrefs.Save();
+            }
         }
 
         private static void AssertClickable(MainMenuController menu,string name)

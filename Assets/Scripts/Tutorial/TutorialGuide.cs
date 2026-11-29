@@ -368,7 +368,7 @@ namespace Possession
         {
             get
             {
-                if (Progress.Completed) return "PRACTICE COMPLETE";
+                if (Progress.Completed) return "LEVEL 0 COMPLETE";
                 if (Progress.Failed) return FailureMessage;
                 if (!Progress.HitTarget)
                 {

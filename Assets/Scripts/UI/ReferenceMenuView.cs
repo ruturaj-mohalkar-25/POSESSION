@@ -46,11 +46,12 @@ namespace Possession
             StyleButton(avatar,"AVATAR",new Vector2(.043f,.36f),new Vector2(.357f,.46f),false);
             var wardrobe=gameObject.AddComponent<USCAvatarWardrobe>();wardrobe.Build(owner,main,selection,rounded);
             avatar.onClick.AddListener(wardrobe.Open);
-            StyleButton(tutorial,"HOW TO PLAY",new Vector2(.043f,.23f),new Vector2(.357f,.33f),false);
+            // Level 0 is played from its card on the level select, so the home screen has no button for it
+            tutorial.gameObject.SetActive(false);
             var guide = gameObject.AddComponent<CharacterGuideView>();
             guide.Build(main, rounded);
-            var characters = GoldTheme.Button(main.transform,"CharactersButton","CHARACTERS",new Vector2(.043f,.10f),new Vector2(.357f,.20f));
-            StyleButton(characters,"CHARACTERS",new Vector2(.043f,.10f),new Vector2(.357f,.20f),false);
+            var characters = GoldTheme.Button(main.transform,"CharactersButton","CHARACTERS",new Vector2(.043f,.23f),new Vector2(.357f,.33f));
+            StyleButton(characters,"CHARACTERS",new Vector2(.043f,.23f),new Vector2(.357f,.33f),false);
             characters.onClick.AddListener(guide.Open);
             var hint = Label(main.transform,"Controls hint","Keyboard + mouse",26,new Vector2(.05f,.025f),new Vector2(.35f,.075f));
             hint.fontStyle = FontStyle.Normal; hint.color = new Color(.78f,.80f,.83f);
@@ -61,11 +62,17 @@ namespace Possession
             Label(selection.transform,"Selection title","SELECT LEVEL",64,new Vector2(.2f,.81f),new Vector2(.8f,.94f));
             var back = selection.GetComponentsInChildren<Button>(true).First(b=>b.name=="BackButton");
             StyleButton(back,"← BACK",new Vector2(.025f,.89f),new Vector2(.15f,.965f),false);
+            // Level 0 (the tutorial) gets its own card in front of Level 1; card i shows LEVEL i
+            var level0=Instantiate(levels[0],levels[0].transform.parent);
+            level0.name="Level0Button";
+            level0.onClick=new Button.ButtonClickedEvent();
+            level0.onClick.AddListener(()=>controller.OnLevelButton(MainMenuController.Level0Index));
+            levels=new[]{level0}.Concat(levels).ToArray();
             cards = levels; borders = new Image[levels.Length]; statuses = new Text[levels.Length];
             for (int i=0;i<levels.Length;i++)
             {
                 var card=levels[i];
-                var border=GoldTheme.Box(selection.transform,"Level "+(i+1)+" border",Vector2.zero,Vector2.one,GoldTheme.Secondary);
+                var border=GoldTheme.Box(selection.transform,"Level "+i+" border",Vector2.zero,Vector2.one,GoldTheme.Secondary);
                 borders[i]=border;
                 border.sprite=rounded;border.type=Image.Type.Sliced;
                 card.transform.SetParent(border.transform,false);
@@ -76,7 +83,7 @@ namespace Possession
                 var colors=card.colors; colors.normalColor=new Color(.16f,.17f,.19f); colors.highlightedColor=new Color(.22f,.24f,.27f);
                 colors.selectedColor=colors.highlightedColor; colors.disabledColor=new Color(.12f,.13f,.15f); card.colors=colors;
                 foreach(var text in card.GetComponentsInChildren<Text>(true))text.gameObject.SetActive(false);
-                Art(card.transform,"Level "+(i+1)+" scene",i,new Vector2(0,.28f),Vector2.one);
+                Art(card.transform,"Level "+i+" scene",i-1,new Vector2(0,.28f),Vector2.one);
                 // Keep the original label first for existing navigation/accessibility consumers.
                 var label=card.GetComponentsInChildren<Text>(true).First(); label.gameObject.SetActive(true);
                 GoldTheme.Fill(label.rectTransform,new Vector2(.04f,.14f),new Vector2(.96f,.28f)); GoldTheme.Style(label,40,TextAnchor.MiddleCenter);
@@ -101,12 +108,14 @@ namespace Possession
             if (cards == null) return;
             for(int i=0;i<cards.Length;i++)
             {
-                bool available=controller.CanPlayLevel(i),selected=controller.SelectedLevelIndex==i;
+                int level=i-1; // card 0 is Level 0 (MainMenuController.Level0Index)
+                bool available=controller.CanPlayLevel(level),selected=controller.SelectedLevelIndex==level;
                 cards[i].interactable=available;
-                cards[i].GetComponentInChildren<Text>().text="LEVEL "+(i+1);
+                cards[i].GetComponentInChildren<Text>().text="LEVEL "+i;
                 foreach(var art in cards[i].GetComponentsInChildren<RawImage>()) art.color=new Color(1,1,1,available?1f:.45f);
                 borders[i].color=selected?GoldTheme.Teal:GoldTheme.Secondary;
-                statuses[i].text=!available?"LOCKED":selected?"SELECTED":"AVAILABLE";
+                statuses[i].text=!available?(CampaignProgress.Level0Done?"LOCKED":"FINISH LEVEL 0"):selected?"SELECTED"
+                    :i==0&&CampaignProgress.Level0Done?"COMPLETED":"AVAILABLE";
                 statuses[i].color=selected?GoldTheme.Teal:new Color(.72f,.75f,.79f);
             }
             launch.interactable=controller.CanPlayLevel(controller.SelectedLevelIndex);
@@ -136,10 +145,11 @@ namespace Possession
             bool narrow=aspect<1.45f;
             for(int i=0;i<cards.Length;i++)
             {
-                float width=narrow?.445f:.218f;
-                float left=narrow?.04f+(i%2)*.475f:.035f+i*.237f;
-                float bottom=narrow?.49f-(i/2)*.32f:.19f;
-                GoldTheme.Fill((RectTransform)borders[i].transform,new Vector2(left,bottom),new Vector2(left+width,bottom+(narrow?.30f:.60f)));
+                // Five cards: one row when wide, three rows of two when narrow
+                float width=narrow?.445f:.175f;
+                float left=narrow?.04f+(i%2)*.475f:.03f+i*.19f;
+                float bottom=narrow?.60f-(i/2)*.21f:.19f;
+                GoldTheme.Fill((RectTransform)borders[i].transform,new Vector2(left,bottom),new Vector2(left+width,bottom+(narrow?.19f:.60f)));
             }
         }
 

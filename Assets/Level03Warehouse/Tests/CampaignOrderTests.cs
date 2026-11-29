@@ -14,18 +14,20 @@ namespace Possession.Warehouse.Tests
     public sealed class CampaignOrderTests
     {
         private const string ProgressKey="Possession.LevelsUnlocked";
-        private bool hadSavedProgress;
-        private int savedProgress;
+        private bool hadSavedProgress,hadLevel0;
+        private int savedProgress,savedLevel0;
         [SetUp] public void Setup()
         {
             hadSavedProgress=PlayerPrefs.HasKey(ProgressKey);
             savedProgress=PlayerPrefs.GetInt(ProgressKey);
+            hadLevel0=PlayerPrefs.HasKey("Possession.Level0Done");savedLevel0=PlayerPrefs.GetInt("Possession.Level0Done");
             CampaignProgress.Reset();
         }
         [UnityTearDown] public IEnumerator Cleanup()
         {
             if(hadSavedProgress)PlayerPrefs.SetInt(ProgressKey,savedProgress);
             else PlayerPrefs.DeleteKey(ProgressKey);
+            if(hadLevel0)PlayerPrefs.SetInt("Possession.Level0Done",savedLevel0);else PlayerPrefs.DeleteKey("Possession.Level0Done");
             PlayerPrefs.Save();
             Time.timeScale=1;var old=SceneManager.GetActiveScene();
             if(!CampaignLevels.PlayableSceneNames.Contains(old.name)&&old.name!="MainMenu"&&old.name!=TutorialScene.Name){EventBus.Clear();yield break;}
@@ -49,7 +51,7 @@ namespace Possession.Warehouse.Tests
         [UnityTest] public IEnumerator AllFourMenuButtonsStartTheirDisplayedStages()
         {
             // This fixture checks stage routing after the player has earned every unlock.
-            CampaignProgress.Set(CampaignLevels.PlayableSceneNames.Length);
+            CampaignProgress.CompleteLevel0();CampaignProgress.Set(CampaignLevels.PlayableSceneNames.Length);
             for(int selected=0;selected<4;selected++)
             {
                 yield return Load("MainMenu");
