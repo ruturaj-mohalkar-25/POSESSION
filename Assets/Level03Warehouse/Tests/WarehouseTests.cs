@@ -42,9 +42,8 @@ namespace Possession.Warehouse.Tests
             Assert.That(Object.FindObjectsByType<BreakableWall>(FindObjectsSortMode.None).Length,Is.EqualTo(3));
             Assert.That(Object.FindObjectsByType<PossessionChargePickup>(FindObjectsSortMode.None).Length,Is.EqualTo(9));
             Assert.That(Object.FindObjectsByType<HUDManager>(FindObjectsSortMode.None).Length,Is.EqualTo(1));
-            var socket=Object.FindFirstObjectByType<WarehouseHealthSocket>();Assert.That(socket,Is.Not.Null);
-            Assert.That(socket.IsGameplayBound,Is.False,"Health must wait for the team's shared healing API.");
-            Assert.That(socket.SuggestedRestoreFraction,Is.EqualTo(.3f));
+            // No fake health plus: the old placeholder looked like a pickup but never healed
+            Assert.That(GameObject.Find("Health_Pickup_Placement"),Is.Null);
             Assert.That(Camera.main.GetComponent<CameraFollow>(),Is.Not.Null);
             Assert.That(GameManager.Instance.LevelTimer,Is.InRange(418f,420f));
             Assert.That(level.Possession.PossessDuration,Is.EqualTo(12f));
@@ -133,7 +132,7 @@ namespace Possession.Warehouse.Tests
             var guard=GameObject.Find("Sorting_hall_Guard").GetComponent<GuardEnemy>();
             Move(guard,Map(59,65),Vector3.forward);guard.OnPossessed();
             var cam=Camera.main;var saved=cam.transform.position;var ray=cam.ScreenPointToRay(Input.mousePosition);
-            Assert.That(new Plane(Vector3.up,0).Raycast(ray,out float distance),Is.True);
+            Assert.That(new Plane(Vector3.up,guard.transform.position).Raycast(ray,out float distance),Is.True);
             var delta=target.transform.position-ray.GetPoint(distance);delta.y=0;cam.transform.position+=delta;
             guard.GetComponent<ShootAbility>().TryExecute();cam.transform.position=saved;
             yield return new WaitForSeconds(.5f);Assert.That(target.IsHit,Is.True,"Actual shared Guard projectile must reach target.");
@@ -158,7 +157,7 @@ namespace Possession.Warehouse.Tests
                 Assert.That(found,Is.True,"No in-room firing position for "+target.name);
                 guard.OnPossessed();Set(typeof(Ability),ability,"cooldownTimer",0f);
                 var cam=Camera.main;var saved=cam.transform.position;var ray=cam.ScreenPointToRay(Input.mousePosition);
-                Assert.That(new Plane(Vector3.up,0).Raycast(ray,out float distance),Is.True);
+                Assert.That(new Plane(Vector3.up,guard.transform.position).Raycast(ray,out float distance),Is.True);
                 var delta=target.transform.position-ray.GetPoint(distance);delta.y=0;cam.transform.position+=delta;
                 ability.TryExecute();cam.transform.position=saved;
                 float deadline=Time.time+1;while(!target.IsHit&&Time.time<deadline)yield return null;
