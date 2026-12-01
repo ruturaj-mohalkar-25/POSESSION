@@ -1,4 +1,4 @@
-name: Publish Gold analytics dashboard
+name: Restore previous analytics dashboard
 
 on:
   push:
@@ -23,11 +23,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Check dashboard calculations and quota handling
-        run: node --test Tests/dashboard/analytics.test.cjs
+      - name: Verify original dashboard
+        run: test -s Docs/dashboard/index.html
       - name: Publish dashboard to live Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
