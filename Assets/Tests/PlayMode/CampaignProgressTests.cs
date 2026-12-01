@@ -7,8 +7,9 @@ namespace Possession.Tests
     {
         private const string ProgressKey = "Possession.LevelsUnlocked";
         private const string Level0Key = "Possession.Level0Done";
-        private bool hadSavedProgress, hadLevel0;
-        private int savedProgress, savedLevel0;
+        private const string MigrationKey = "Possession.Level0MigrationV1";
+        private bool hadSavedProgress, hadLevel0, hadMigration;
+        private int savedProgress, savedLevel0, savedMigration;
 
         [SetUp] public void SetUp()
         {
@@ -16,6 +17,8 @@ namespace Possession.Tests
             savedProgress = PlayerPrefs.GetInt(ProgressKey);
             hadLevel0 = PlayerPrefs.HasKey(Level0Key);
             savedLevel0 = PlayerPrefs.GetInt(Level0Key);
+            hadMigration = PlayerPrefs.HasKey(MigrationKey);
+            savedMigration = PlayerPrefs.GetInt(MigrationKey);
             CampaignProgress.Reset();
         }
         [TearDown] public void TearDown()
@@ -24,7 +27,21 @@ namespace Possession.Tests
             else PlayerPrefs.DeleteKey(ProgressKey);
             if (hadLevel0) PlayerPrefs.SetInt(Level0Key, savedLevel0);
             else PlayerPrefs.DeleteKey(Level0Key);
+            if (hadMigration) PlayerPrefs.SetInt(MigrationKey, savedMigration);
+            else PlayerPrefs.DeleteKey(MigrationKey);
             PlayerPrefs.Save();
+        }
+
+        [Test] public void ExistingCampaignProgressCompletesLevel0DuringOneTimeMigration()
+        {
+            PlayerPrefs.DeleteKey(MigrationKey);
+            PlayerPrefs.SetInt(ProgressKey, 3);
+            PlayerPrefs.Save();
+
+            Assert.IsTrue(CampaignProgress.Level0Done);
+            Assert.AreEqual(1, PlayerPrefs.GetInt(Level0Key));
+            Assert.AreEqual(1, PlayerPrefs.GetInt(MigrationKey));
+            Assert.IsTrue(CampaignProgress.IsUnlocked(2));
         }
 
         [Test] public void EveryLevelLockedUntilLevel0IsDone()
