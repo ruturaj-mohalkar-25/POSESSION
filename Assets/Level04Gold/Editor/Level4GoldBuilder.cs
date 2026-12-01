@@ -129,7 +129,7 @@ namespace Possession.Level04Gold.Editor
             var camera = Camera.main; var follow = camera.GetComponent<CameraFollow>();
             Set(follow, "target", spirit.transform); Set(follow, "offset", new Vector3(0, 25, -18));
             camera.transform.position = spirit.transform.position + new Vector3(0, 25, -18); camera.transform.rotation = Quaternion.Euler(55, 0, 0);
-            camera.fieldOfView = 48f;
+            camera.fieldOfView = 40f;
             var visibility = geometry.GetComponent<Level4FloorVisibility>(); if (visibility != null) visibility.RefreshVisibility();
             foreach (var template in templates) Object.DestroyImmediate(template);
             var buildScenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList(); buildScenes.Add(new EditorBuildSettingsScene(ScenePath, true)); EditorBuildSettings.scenes = buildScenes.ToArray();
