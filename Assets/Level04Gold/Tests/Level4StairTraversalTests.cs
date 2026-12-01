@@ -16,9 +16,15 @@ namespace Possession.Level04Gold.Tests
         private CapsuleCollider capsule;
         private Level4StairInputDriver input;
 
+        private GameDifficulty savedDifficulty;
+
+        [TearDown]
+        public void RestoreDifficulty() => CampaignDifficulty.Select(savedDifficulty);
+
         [UnitySetUp]
         public IEnumerator LoadSavedLevel()
         {
+            savedDifficulty = CampaignDifficulty.Current;
             Time.timeScale = 1f;
             EventBus.Clear();
             yield return SceneManager.LoadSceneAsync("Level_04_Gold");
@@ -118,6 +124,7 @@ namespace Possession.Level04Gold.Tests
         [UnityTest]
         public IEnumerator SpiritCanStillJumpFromTheUpperFloorOntoCover()
         {
+            CampaignDifficulty.Select(GameDifficulty.Hard); // the lowest jump must still reach the cover
             var upper = GameObject.Find("Level04_Geometry").transform.Find("Upper floor");
             var cover = upper.GetComponentsInChildren<BoxCollider>().Single(c => c.name == "Cover_03");
             var start = cover.bounds.center;
@@ -142,6 +149,7 @@ namespace Possession.Level04Gold.Tests
         [UnityTest]
         public IEnumerator SpiritCannotJumpFromUpperCoverOntoTheBoundaryWall()
         {
+            CampaignDifficulty.Select(GameDifficulty.Easy); // the highest hop is the worst case
             var upper = GameObject.Find("Level04_Geometry").transform.Find("Upper floor");
             var cover = upper.GetComponentsInChildren<BoxCollider>().Single(c => c.name == "Cover_03");
             // This cover is reachable from the floor; use its top as the next jump's start.
