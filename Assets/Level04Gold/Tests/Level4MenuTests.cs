@@ -13,14 +13,17 @@ namespace Possession.Level04Gold.Tests
     public sealed class Level4MenuTests
     {
         private const string ProgressKey = "Possession.LevelsUnlocked";
-        private bool hadSavedProgress;
-        private int savedProgress;
+        private const string Level0Key = "Possession.Level0Done";
+        private bool hadSavedProgress, hadLevel0;
+        private int savedProgress, savedLevel0;
 
         [SetUp]
         public void Setup()
         {
             hadSavedProgress = PlayerPrefs.HasKey(ProgressKey);
             savedProgress = PlayerPrefs.GetInt(ProgressKey);
+            hadLevel0 = PlayerPrefs.HasKey(Level0Key);
+            savedLevel0 = PlayerPrefs.GetInt(Level0Key);
             CampaignProgress.Reset();
             Time.captureFramerate = 60;
             Time.timeScale = 1f;
@@ -32,6 +35,8 @@ namespace Possession.Level04Gold.Tests
         {
             if (hadSavedProgress) PlayerPrefs.SetInt(ProgressKey, savedProgress);
             else PlayerPrefs.DeleteKey(ProgressKey);
+            if (hadLevel0) PlayerPrefs.SetInt(Level0Key, savedLevel0);
+            else PlayerPrefs.DeleteKey(Level0Key);
             PlayerPrefs.Save();
             Time.captureFramerate = 0;
             Time.timeScale = 1f;
@@ -44,6 +49,7 @@ namespace Possession.Level04Gold.Tests
         [UnityTest]
         public IEnumerator SavedPlayAndFourthLevelButtonsLoadTheSavedLevelAndRestartAndMenuWork()
         {
+            CampaignProgress.CompleteLevel0();
             CampaignProgress.Set(CampaignLevels.PlayableSceneNames.Length);
             yield return Load("MainMenu");
             var menu = All<MainMenuController>().Single();
@@ -101,6 +107,7 @@ namespace Possession.Level04Gold.Tests
         [UnityTest]
         public IEnumerator FreshProfileLocksFourthUntilThirdCompletionThenTheSavedMenuLoadsIt()
         {
+            CampaignProgress.CompleteLevel0(); // this profile has finished Level 0 only
             yield return Load("MainMenu");
             var menu = All<MainMenuController>().Single();
             menu.OnPlayButton();

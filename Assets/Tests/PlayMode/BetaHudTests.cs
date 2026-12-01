@@ -84,6 +84,39 @@ namespace Possession.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator HammerBreaksInTwoWhenTheOneSmashIsSpentAndReloadsNextPossession()
+        {
+            yield return Load("Level_01");
+            var ammo = Find<AmmoDisplay>();
+            var row = Read<RectTransform>(ammo, "pipRow");
+            ammo.UseHammerSprite(); ammo.Show(1, 1);
+            yield return null;
+            var hammer = row.GetComponentsInChildren<Image>().Single();
+            Assert.That(hammer.color.a, Is.EqualTo(1f).Within(0.001f), "a loaded hammer is fully lit");
+
+            ammo.Show(0, 1); // the smash is used
+            Assert.That(ammo.IsBreaking, Is.True);
+            var halves = row.GetComponentsInChildren<Image>().Where(i => i.name.StartsWith("Hammer shard")).ToArray();
+            Assert.That(halves, Has.Length.EqualTo(2), "the hammer splits into two halves");
+            Assert.That(halves.All(h => h.type == Image.Type.Filled && Mathf.Approximately(h.fillAmount, 0.5f)), Is.True);
+            yield return null;
+            Assert.That(hammer.color.a, Is.LessThan(0.2f), "the slot is empty while the halves fly off");
+
+            float until = Time.unscaledTime + 1.5f;
+            while (ammo.IsBreaking && Time.unscaledTime < until) yield return null;
+            yield return null;
+            Assert.That(ammo.IsBreaking, Is.False);
+            Assert.That(row.GetComponentsInChildren<Image>().Single(), Is.SameAs(hammer), "the halves are gone");
+            Assert.That(hammer.color.a, Is.EqualTo(0.55f).Within(0.01f));
+            Assert.That(hammer.color.r, Is.LessThan(0.5f), "what remains is a dim grey slot");
+
+            ammo.Hide(); ammo.UseHammerSprite(); ammo.Show(1, 1); // possessing a Heavy again reloads it
+            Assert.That(ammo.IsBreaking, Is.False);
+            Assert.That(hammer.color.a, Is.EqualTo(1f).Within(0.001f));
+            ammo.Hide();
+        }
+
         private IEnumerator Load(string name)
         {
             EventBus.Clear(); Time.timeScale = 1f;
@@ -102,7 +135,8 @@ namespace Possession.Tests
             {
                 Assert.That(pips[i].sprite.name, Is.EqualTo(sprite));
                 Assert.That(pips[i].rectTransform.rect.size, Is.EqualTo(new Vector2(size, size)));
-                Assert.That(pips[i].color.a, Is.EqualTo(i < left ? 1f : 0.2f).Within(0.001f));
+                // A spent hammer leaves a dim grey slot; spent bullets fade to 20%
+                Assert.That(pips[i].color.a, Is.EqualTo(i < left ? 1f : sprite == "HammerPip" ? 0.55f : 0.2f).Within(0.001f));
             }
         }
 

@@ -39,7 +39,7 @@ namespace Possession
             var label = button.GetComponentInChildren<Text>(true);
             if (label != null)
             {
-                label.text = "HOW TO PLAY";
+                label.text = "LEVEL 0";
                 label.color = Color.white;
             }
             var colors = button.colors;

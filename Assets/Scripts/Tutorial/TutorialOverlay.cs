@@ -336,6 +336,7 @@ namespace Possession
         // The bubble above the player is the tutorial's only instruction: the current step in gold,
         // plus a short tip underneath while a hint is active. The bottom objective bar is hidden.
         private string lastBubbleText;
+        private bool wasInDanger;
 
         private void RefreshDialog()
         {
@@ -350,8 +351,13 @@ namespace Possession
             if (possessing) tip = "<color=#FFD060>E</color> - eject early\nEmpty ring = forced eject";
             string step = guide.Title;
             bool danger = guide.UnderAttack;
-            if (danger) tip = "Leave the <color=#FF6B6B>red zone</color>! SPACE - jump";
-            string text = (danger ? "<color=#FF5555>DANGER - KEEP MOVING</color>" : "<color=#FFD060>" + step + "</color>")
+            if (danger && !wasInDanger) hintVisible = 0.4f; // small pop when the spirit steps into a red zone
+            wasInDanger = danger;
+            // In a red zone the jump key comes first and blinks, so it is the first thing read
+            bool blinkOn = Mathf.Repeat(Time.unscaledTime * 2.5f, 1f) < .6f;
+            if (danger) tip = "<color=#FF5555>DANGER</color> - leave the <color=#FF6B6B>red zone</color>!";
+            string jump = "<color=" + (blinkOn ? "#FFD060FF" : "#FFD06033") + ">PRESS SPACE TO JUMP</color>";
+            string text = (danger ? jump : "<color=#FFD060>" + step + "</color>")
                 + (tip != null ? "\n<size=21><b>" + tip + "</b></size>" : "");
             if (text != lastBubbleText)
             {
@@ -413,7 +419,7 @@ namespace Possession
             bool complete = guide.Progress.Completed;
             result.SetActive(failed || complete);
             if (!result.activeSelf) return;
-            resultTitle.text = failed ? guide.FailureMessage : "YOU'RE READY";
+            resultTitle.text = failed ? guide.FailureMessage : "LEVEL 0 COMPLETE";
             resultTitle.color = failed ? Red : Green;
             resultBody.text = failed ? "Restarting..." : "";
             play.gameObject.SetActive(complete);

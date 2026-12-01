@@ -102,8 +102,8 @@ namespace Possession.Tests
             Assert.That(TutorialMenuEntry.Install(scene), Is.SameAs(first));
             Assert.That(menu.GetComponentsInChildren<Button>(true).Count(b => b.name == "HowToPlayButton"), Is.EqualTo(1));
             Assert.That(first.interactable, Is.True);
-            menu.OnPlayButton(); Assert.That(first.gameObject.activeInHierarchy, Is.False);
-            menu.OnBackButton(); Assert.That(first.gameObject.activeInHierarchy, Is.True);
+            // The home screen hides it: Level 0 is opened from its level-select card
+            Assert.That(first.gameObject.activeInHierarchy, Is.False);
             first.onClick.Invoke();
             yield return null;
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(TutorialScene.Name));

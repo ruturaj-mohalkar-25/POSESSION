@@ -182,7 +182,7 @@ namespace Possession.Tests
         {
             Possess(guard, from, (target.transform.position - from).normalized);
             var camera = Camera.main;var saved = camera.transform.position;var ray = camera.ScreenPointToRay(Input.mousePosition);
-            Assert.That(new Plane(Vector3.up, 0f).Raycast(ray, out float distance), Is.True);
+            Assert.That(new Plane(Vector3.up, guard.transform.position).Raycast(ray, out float distance), Is.True);
             var delta = target.transform.position - ray.GetPoint(distance);delta.y = 0f;camera.transform.position += delta;
             guard.GetComponent<ShootAbility>().TryExecute();camera.transform.position = saved;
             float deadline = Time.time + 1.5f;while (!target.IsHit && Time.time < deadline) yield return null;

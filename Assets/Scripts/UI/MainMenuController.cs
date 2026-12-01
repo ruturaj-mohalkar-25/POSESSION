@@ -13,6 +13,8 @@ namespace Possession
         [SerializeField] private GameObject levelSelectPanel;
         [SerializeField] private Button[] levelButtons;
         private readonly string[] levelScenes = CampaignLevels.PlayableSceneNames;
+        // Level 0 is the tutorial; it sits before Level 1 on the level select and is always playable.
+        public const int Level0Index = -1;
         public int SelectedLevelIndex { get; private set; }
         private ReferenceMenuView presentation;
         private bool loading;
@@ -27,6 +29,8 @@ namespace Possession
                 quitButton.SetActive(false);
 
             ShowLevelSelect(false);
+            // Until Level 0 is finished every campaign level is locked, so start on Level 0
+            if (!CampaignProgress.Level0Done && IsAvailable(Level0Index)) SelectedLevelIndex = Level0Index;
             RefreshLevelButtons();
             presentation = gameObject.AddComponent<ReferenceMenuView>();
             presentation.Build(this, mainButtons, levelSelectPanel, levelButtons);
@@ -45,7 +49,6 @@ namespace Possession
 
         public void OnLevelButton(int index)
         {
-            if (index < 0 || index >= levelScenes.Length) return;
             if (!IsAvailable(index)) return;
             SelectedLevelIndex = index;
             presentation?.Refresh();
@@ -56,7 +59,7 @@ namespace Possession
         {
             if (loading || !IsAvailable(SelectedLevelIndex)) return;
             loading = true;
-            LevelFlow.Load(levelScenes[SelectedLevelIndex]);
+            LevelFlow.Load(SelectedLevelIndex == Level0Index ? TutorialScene.Name : levelScenes[SelectedLevelIndex]);
         }
 
         public void OnQuitButton()
@@ -74,8 +77,8 @@ namespace Possession
             if (mainButtons != null) mainButtons.SetActive(!show);
         }
 
-        private bool IsAvailable(int i) =>
-            i >= 0 && i < levelScenes.Length && CampaignProgress.IsUnlocked(i) && LevelFlow.IsInBuild(levelScenes[i]);
+        private bool IsAvailable(int i) => i == Level0Index ? LevelFlow.IsInBuild(TutorialScene.Name)
+            : i >= 0 && i < levelScenes.Length && CampaignProgress.IsUnlocked(i) && LevelFlow.IsInBuild(levelScenes[i]);
 
         // Levels not yet reached (or not built) stay visible but locked
         private void RefreshLevelButtons()

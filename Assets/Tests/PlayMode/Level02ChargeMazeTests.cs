@@ -212,7 +212,7 @@ namespace Possession.Tests
         private static IEnumerator Shoot(EnemyBase body,Target target)
         {
             var cam=Camera.main;var saved=cam.transform.position;var ray=cam.ScreenPointToRay(Input.mousePosition);
-            Assert.That(new Plane(Vector3.up,0).Raycast(ray,out float distance),Is.True);
+            Assert.That(new Plane(Vector3.up,body.transform.position).Raycast(ray,out float distance),Is.True);
             var delta=target.transform.position-ray.GetPoint(distance);delta.y=0;cam.transform.position+=delta;
             body.GetComponent<ShootAbility>().TryExecute();cam.transform.position=saved;
             float until=Time.time+1.5f;while(!target.IsHit && Time.time<until)yield return null;

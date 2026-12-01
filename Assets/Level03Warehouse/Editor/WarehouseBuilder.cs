@@ -91,7 +91,6 @@ namespace Possession.Editor
             foreach(var barrier in data.barriers)walls[barrier.name]=BuildBarrier(world,barrier);
             for(int i=0;i<data.actors.Length;i++)BuildEnemy(world,data.actors[i],i);
             for(int i=0;i<data.sources.Length;i++)BuildSource(world,data.sources[i],i);
-            BuildHealthSocket(world);
             var level=BuildExit(world,data.exit);
             Set(level,"spirit",spirit);Set(level,"inspection",doors["inspection"]);Set(level,"exitPassage",doors["exit-passage"]);
             Set(level,"cargoEntry",doors["cargo-entry"]);Set(level,"cargo",doors["cargo"]);Set(level,"loadingWall",walls["Loading wall"]);
@@ -323,14 +322,6 @@ namespace Possession.Editor
             }
             obj.name="Charge_Source_"+(index+1).ToString("00");obj.transform.SetParent(parent);obj.transform.position=Map(p.x,p.y,.1f);
             var source=obj.GetComponent<PossessionChargePickup>();Set(source,"reforms",true);Set(source,"cooldown",8f);obj.GetComponent<SphereCollider>().isTrigger=true;
-        }
-        private static void BuildHealthSocket(Transform parent)
-        {
-            var obj=new GameObject("Health_Pickup_Placement");obj.transform.SetParent(parent);obj.transform.position=Map(data.health.x,data.health.y,.25f);
-            obj.AddComponent<WarehouseHealthSocket>();
-            var mat=Mat("Health socket",new Color(.25f,1f,.5f),true);
-            LocalCube(obj.transform,"Health cross vertical",new Vector3(0,.65f,0),new Vector3(.25f,1f,.25f),mat);
-            LocalCube(obj.transform,"Health cross horizontal",new Vector3(0,.65f,0),new Vector3(.8f,.25f,.25f),mat);
         }
         private static WarehouseLevel BuildExit(Transform parent,Point p)
         {

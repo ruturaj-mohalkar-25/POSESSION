@@ -28,7 +28,6 @@ namespace Possession
         [SerializeField] private float aimLength = 6f;
         [SerializeField] private float aimStartWidth = 0.22f;
         [SerializeField] private float aimEndWidth = 0.08f;
-        [SerializeField] private float aimHeight = 1f;
 
         private EnemyBase possessed;
         private ShootAbility shoot;
@@ -248,7 +247,7 @@ namespace Possession
             else rect.position = new Vector3(point.x, point.y, 0f);
         }
 
-        // Same aim as ShootAbility: the point on the ground under the cursor, flattened
+        // Drawn from ShootAbility's own aim, so the shot travels exactly along this line
         private void UpdateAimLine()
         {
             if (aimLine == null) return;
@@ -256,23 +255,13 @@ namespace Possession
             aimLine.enabled = show;
             if (!show) return;
 
-            Vector3 start = possessed.transform.position;
-            start.y = aimHeight;
-            Ray ray = cam.ScreenPointToRay(Input.mousePosition);
-            if (!new Plane(Vector3.up, 0f).Raycast(ray, out float distance))
-            {
-                aimLine.enabled = false;
-                return;
-            }
-            Vector3 dir = ray.GetPoint(distance) - start;
-            dir.y = 0f;
-            if (dir.sqrMagnitude < 0.01f)
+            if (!shoot.TryGetAim(out Vector3 start, out Vector3 dir))
             {
                 aimLine.enabled = false;
                 return;
             }
             aimLine.SetPosition(0, start);
-            aimLine.SetPosition(1, start + dir.normalized * aimLength);
+            aimLine.SetPosition(1, start + dir * aimLength);
         }
 
         private LineRenderer CreateAimLine()
