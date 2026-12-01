@@ -5,7 +5,9 @@ namespace Possession
 {
     public static class CampaignJumpRules
     {
-        public const float GroundSpeed = 5f;
+        // A 2.28 m hiding crate must remain reachable from the floor.
+        // Keep the short cover hop so the next jump cannot reach the boundary.
+        public const float GroundSpeed = 7.2f;
         public const float CoverSpeed = 2.5f;
         public static float Speed(Scene scene, float configured, Collider support = null)
         {
