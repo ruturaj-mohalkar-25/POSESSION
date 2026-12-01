@@ -27,7 +27,7 @@ namespace Possession
         private RectTransform hintTimer;
         private float hintVisible;
 
-        // Field guide: an always-on key at the left edge naming each character and pickup
+        // Field guide: one contextual character or pickup hint at the left edge
         private readonly System.Collections.Generic.Dictionary<TutorialIcons.Kind, Image> guideRows = new();
         private RectTransform fieldGuide;
         private Canvas canvas;
@@ -389,8 +389,23 @@ namespace Possession
         private void RefreshGuideHighlights(TutorialGuide.PopupState hint)
         {
             var state = guide.Possession != null ? guide.Possession.CurrentState : PlayerState.Spirit;
+            var relevant = guide.Spirit != null && guide.Spirit.CurrentHP < guide.Spirit.MaxHP
+                ? TutorialIcons.Kind.HealthOrb
+                : state == PlayerState.Spirit && guide.Charges == 0 ? TutorialIcons.Kind.SoulOrb
+                : state != PlayerState.Spirit ? TutorialIcons.Kind.PossessionRing
+                : guide.Progress.HitTarget ? TutorialIcons.Kind.Heavy
+                : Time.timeSinceLevelLoad < 8f ? TutorialIcons.Kind.Spirit : TutorialIcons.Kind.Guard;
+            if (Time.unscaledTime < flashUntil) relevant = flashKind;
+            // Keep a single contextual reference row instead of covering the room with seven rows.
+            fieldGuide.sizeDelta = new Vector2(fieldGuide.sizeDelta.x, 132f);
+            var header = fieldGuide.Find("Header") as RectTransform;
+            if (header != null) header.anchoredPosition = new Vector2(header.anchoredPosition.x, 38f);
             foreach (var pair in guideRows)
             {
+                bool visible = pair.Key == relevant;
+                pair.Value.gameObject.SetActive(visible);
+                if (!visible) continue;
+                ((RectTransform)pair.Value.transform).anchoredPosition = new Vector2(0f, -22f);
                 bool on = pair.Key switch
                 {
                     TutorialIcons.Kind.Spirit => state == PlayerState.Spirit && Time.timeSinceLevelLoad < 8f,

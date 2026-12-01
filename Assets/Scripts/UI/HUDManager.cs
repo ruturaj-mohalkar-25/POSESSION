@@ -392,7 +392,8 @@ namespace Possession
 
         private void OnPossessPrompt(bool show)
         {
-            if (possessPrompt != null) possessPrompt.SetActive(show);
+            // The tutorial owns its near-body action bubble; do not stack the shared E label on it.
+            if (possessPrompt != null) possessPrompt.SetActive(show && gameObject.scene.name != TutorialScene.Name);
         }
 
         // ---------------- Objective ----------------

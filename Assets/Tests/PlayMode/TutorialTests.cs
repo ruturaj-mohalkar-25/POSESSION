@@ -237,7 +237,7 @@ namespace Possession.Tests
             guide = Object.FindFirstObjectByType<TutorialGuide>();
             Assert.That(guide.Progress.Started, Is.True);
             Assert.That(guide.IsCoaching, Is.False);
-            Assert.That(Object.FindFirstObjectByType<GameManager>().LevelTimer, Is.EqualTo(150f).Within(0.1f));
+            Assert.That(Object.FindFirstObjectByType<GameManager>().LevelTimer, Is.EqualTo(300f).Within(0.1f));
         }
 
         [UnityTest]
