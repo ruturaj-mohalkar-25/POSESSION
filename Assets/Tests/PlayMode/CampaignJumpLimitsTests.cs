@@ -7,8 +7,11 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 namespace Possession.Tests {
 public sealed class CampaignJumpLimitsTests {
- [UnityTearDown] public IEnumerator Cleanup(){Time.timeScale=1;var old=SceneManager.GetActiveScene();SceneManager.SetActiveScene(SceneManager.CreateScene("JumpLimitsCleanup"));yield return SceneManager.UnloadSceneAsync(old);EventBus.Clear();}
+ private GameDifficulty savedDifficulty;
+ [SetUp] public void SaveDifficulty(){savedDifficulty=CampaignDifficulty.Current;}
+ [UnityTearDown] public IEnumerator Cleanup(){CampaignDifficulty.Select(savedDifficulty);Time.timeScale=1;var old=SceneManager.GetActiveScene();SceneManager.SetActiveScene(SceneManager.CreateScene("JumpLimitsCleanup"));yield return SceneManager.UnloadSceneAsync(old);EventBus.Clear();}
  [UnityTest] public IEnumerator FirstThreeStagesCannotJumpFromCrateOntoTheirLowestBoundaryWall(){
+  CampaignDifficulty.Select(GameDifficulty.Easy); // the highest hop is the worst case
   foreach(var scene in CampaignLevels.SceneNames){
    EventBus.Clear();Time.timeScale=1;yield return SceneManager.LoadSceneAsync(scene);yield return null;
    foreach(var e in Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))e.enabled=false;
@@ -35,18 +38,27 @@ public sealed class CampaignJumpLimitsTests {
    Assert.That(body.position.z,Is.LessThan(1001.4f),scene+" must stay inside boundary.");
   }
  }
- [UnityTest] public IEnumerator FirstThreeStagesJumpAboveCratesButBelowBoundaryHeight(){
-  foreach(var scene in CampaignLevels.SceneNames){EventBus.Clear();Time.timeScale=1;yield return SceneManager.LoadSceneAsync(scene);yield return null;
+ [UnityTest] public IEnumerator EveryCampaignStageJumpsHigherOnEasyThanOnHard(){
+  foreach(var scene in CampaignLevels.PlayableSceneNames){EventBus.Clear();Time.timeScale=1;yield return SceneManager.LoadSceneAsync(scene);yield return null;
    foreach(var e in Object.FindObjectsByType<EnemyContactDamage>(FindObjectsSortMode.None))e.enabled=false;
    var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);floor.transform.position=new Vector3(1000,-.5f,1000);floor.transform.localScale=new Vector3(20,1,20);
    var spirit=Object.FindFirstObjectByType<SpiritController>();var collider=spirit.GetComponent<Collider>();
-   spirit.RestoreAt(new Vector3(1000,collider.bounds.extents.y+.03f,1000));yield return new WaitForSeconds(.25f);
-   float start=collider.bounds.min.y,peak=start;spirit.RequestJump();float until=Time.time+1.5f;
-   while(Time.time<until){peak=Mathf.Max(peak,collider.bounds.min.y);yield return null;}
-   Assert.That(peak-start,Is.InRange(3f,3.5f),scene+" ground jump must clear every crate and cover block without reaching the boundary.");
+   float last=float.MaxValue;
+   foreach(var level in new[]{GameDifficulty.Easy,GameDifficulty.Medium,GameDifficulty.Hard}){
+    CampaignDifficulty.Select(level);
+    spirit.RestoreAt(new Vector3(1000,collider.bounds.extents.y+.03f,1000));yield return new WaitForSeconds(.25f);
+    float start=collider.bounds.min.y,peak=start;spirit.RequestJump();float until=Time.time+1.5f;
+    while(Time.time<until){peak=Mathf.Max(peak,collider.bounds.min.y);yield return null;}
+    float expected=spirit.JumpSpeed*spirit.JumpSpeed/(2*Mathf.Abs(Physics.gravity.y));
+    Assert.That(peak-start,Is.InRange(expected-.25f,expected+.05f),scene+" "+level+" ground jump height.");
+    Assert.That(peak-start,Is.LessThan(last),scene+" "+level+" must jump lower than the easier setting.");
+    Assert.That(peak-start,Is.GreaterThan(2.4f),scene+" "+level+" must still clear a 2.28 m crate.");
+    last=peak-start;
+   }
   }
  }
  [UnityTest] public IEnumerator SpiritCanJumpFromFloorOntoTheActualHidingCrate(){
+  CampaignDifficulty.Select(GameDifficulty.Hard); // the lowest jump must still reach the crate
   foreach(var scene in CampaignLevels.SceneNames){
    EventBus.Clear();Time.timeScale=1;yield return SceneManager.LoadSceneAsync(scene);yield return null;
    foreach(var e in Object.FindObjectsByType<EnemyContactDamage>(FindObjectsSortMode.None))e.enabled=false;
@@ -66,6 +78,7 @@ public sealed class CampaignJumpLimitsTests {
   }
  }
  [UnityTest] public IEnumerator SpiritCanJumpOntoTheHidingCrateWhilePressingAgainstIt(){
+  CampaignDifficulty.Select(GameDifficulty.Hard);
   foreach(var scene in CampaignLevels.SceneNames){
    EventBus.Clear();Time.timeScale=1;yield return SceneManager.LoadSceneAsync(scene);yield return null;
    foreach(var e in Object.FindObjectsByType<EnemyContactDamage>(FindObjectsSortMode.None))e.enabled=false;
