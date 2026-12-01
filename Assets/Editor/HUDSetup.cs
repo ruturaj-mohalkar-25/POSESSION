@@ -30,9 +30,9 @@ namespace Possession.Editor
             },
             new[]
             {
-                "1/4  POSSESS GUARD  •  HIT TARGET",
-                "2/4  POSSESS HEAVY  •  BREAK WALL 1",
-                "3/4  POSSESS HEAVY  •  BREAK WALL 2",
+                "1/4  POSSESS HEAVY  •  BREAK ENTRY WALL",
+                "2/4  POSSESS GUARD  •  HIT TARGET",
+                "3/4  POSSESS HEAVY  •  BREAK WALL",
                 "4/4  EJECT  •  REACH EXIT"
             }
         };

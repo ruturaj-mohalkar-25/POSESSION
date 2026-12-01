@@ -5068,7 +5068,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e5ebae3ca466b4fdbb773b23ca411d56, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Possession.Runtime::Possession.GameManager
-  levelTime: 150
+  levelTime: 300
   starThresholds:
   - 100
   - 150

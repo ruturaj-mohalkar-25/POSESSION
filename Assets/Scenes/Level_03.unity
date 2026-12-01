@@ -5751,9 +5751,9 @@ MonoBehaviour:
   objectiveColor: {r: 0.95, g: 0.75, b: 0.2, a: 1}
   objectiveText: {fileID: 1260775008}
   objectives:
-  - "1/4  POSSESS GUARD  \u2022  HIT TARGET"
-  - "2/4  POSSESS HEAVY  \u2022  BREAK WALL 1"
-  - "3/4  POSSESS HEAVY  \u2022  BREAK WALL 2"
+  - "1/4  POSSESS HEAVY  \u2022  BREAK ENTRY WALL"
+  - "2/4  POSSESS GUARD  \u2022  HIT TARGET"
+  - "3/4  POSSESS HEAVY  \u2022  BREAK WALL"
   - "4/4  EJECT  \u2022  REACH EXIT"
   controlsText: {fileID: 0}
   ammoDisplay: {fileID: 930828419}
@@ -10151,7 +10151,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "1/3  POSSESS GUARD  \u2022  HIT TARGET"
+  m_Text: "1/4  POSSESS HEAVY  \u2022  BREAK ENTRY WALL"
 --- !u!114 &1260775009
 MonoBehaviour:
   m_ObjectHideFlags: 0
