@@ -358,7 +358,7 @@ namespace Possession
             }
         }
 
-        private void MoveTowards(Vector3 position, float stopDistance)
+        protected void MoveTowards(Vector3 position, float stopDistance, bool constrainToHome = true)
         {
             Vector3 delta = position - transform.position;
             delta.y = 0f;
@@ -366,13 +366,15 @@ namespace Possession
             if (distance <= stopDistance) return;
 
             float speed = isHostile || IsChasing ? moveSpeed : PatrolSpeed;
-            Move(delta.normalized * Mathf.Min(speed * Time.deltaTime, distance - stopDistance));
+            MoveInternal(delta.normalized * Mathf.Min(speed * Time.deltaTime, distance - stopDistance), constrainToHome);
         }
 
-        private void Move(Vector3 displacement)
+        private void Move(Vector3 displacement) => MoveInternal(displacement, true);
+
+        private void MoveInternal(Vector3 displacement, bool constrainToHome)
         {
             // Only autonomous movement is contained. A possessed body may cross a doorway.
-            if (!isPossessed && useHomeBounds && IsInsideHome(transform.position))
+            if (constrainToHome && !isPossessed && useHomeBounds && IsInsideHome(transform.position))
             {
                 float inset = controller.radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.z)) + .05f;
                 Vector3 next = transform.position + displacement;

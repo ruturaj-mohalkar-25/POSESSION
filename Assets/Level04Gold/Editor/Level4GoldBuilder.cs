@@ -324,14 +324,7 @@ namespace Possession.Level04Gold.Editor
         {
             var plaque = new GameObject("Archive vault cipher", typeof(Level4Cipher)).transform; plaque.SetParent(upper); plaque.position = Level4Layout.Map(new Vector3(49, 7.2f, 45.6f));
             Cube(plaque, "Clue backing", Vector3.zero, new Vector3(6, 2.8f, .12f), dark);
-            var triangle = new GameObject("Clockwise triangle", typeof(MeshFilter), typeof(MeshRenderer)); triangle.transform.SetParent(plaque, false); triangle.transform.localPosition = new Vector3(-1.2f, .15f, -.1f);
-            var meshPath = Root + "/Meshes/Clue_triangle.asset"; var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-            if (mesh == null) { mesh = new Mesh { name = "Clue triangle" }; mesh.vertices = new[] { new Vector3(0, .65f, 0), new Vector3(.65f, -.5f, 0), new Vector3(-.65f, -.5f, 0) }; mesh.triangles = new[] { 0, 1, 2, 2, 1, 0 }; mesh.RecalculateNormals(); AssetDatabase.CreateAsset(mesh, meshPath); }
-            var symbol = Mat("Cipher_symbol", new Color(1f, .78f, .22f));
-            symbol.shader = Shader.Find("Unlit/Color"); symbol.color = new Color(1f, .78f, .22f); EditorUtility.SetDirty(symbol);
-            triangle.GetComponent<MeshFilter>().sharedMesh = mesh; triangle.GetComponent<MeshRenderer>().sharedMaterial = symbol;
-            Cube(plaque, "Counterclockwise square", new Vector3(1.2f, .15f, -.1f), new Vector3(1, 1, .05f), cyan);
-            Sign(plaque, "1  CW          2  CCW", new Vector3(49, 6.3f, 45.45f), Color.white, .035f);
+            Sign(plaque, "CHANGING 4-DIGIT CODE", new Vector3(49, 6.3f, 45.45f), cyan.color, .035f);
             var point = new GameObject("Cipher recovery point").transform; point.SetParent(plaque); point.position = Level4Layout.Map(P(49.5f, 40, 6.4f));
             var console = Cube(point, "Cipher console", new Vector3(0, -.6f, 0), new Vector3(1.1f, .9f, .7f), dark);
             var lamp = Cube(point, "Cipher status", new Vector3(0, -.22f, -.38f), new Vector3(.8f, .12f, .1f), amber);

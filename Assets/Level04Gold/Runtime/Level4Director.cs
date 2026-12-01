@@ -53,9 +53,10 @@ namespace Possession.Level04Gold
             Vector3 p = body.position;
             if (roomTitle != null) roomTitle.text = p.y > 3.5f ? "UPPER FLOOR" : "LOWER FLOOR";
             bool recovered = cipher != null && cipher.Recovered;
-            if (cipherNote != null) cipherNote.text = "CW TRIANGLE  •  CCW SQUARE";
-            if (cipherPanel != null) cipherPanel.SetActive(recovered);
-            if (statusRect != null) statusRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, recovered ? 108f : 44f);
+            bool revealed = cipher != null && cipher.IsCodeRevealed;
+            if (cipherNote != null) cipherNote.text = cipher != null ? cipher.Hint : "VAULT CODE UNAVAILABLE";
+            if (cipherPanel != null) cipherPanel.SetActive(revealed);
+            if (statusRect != null) statusRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, revealed ? 108f : 44f);
             if (hud != null) hud.SetLevelObjective(
                 !recovered ? galleryDoor != null && !galleryDoor.IsOpen
                     ? "1/4  GUARD • OPEN THE GALLERY"
@@ -191,7 +192,7 @@ namespace Possession.Level04Gold
             var heading = GoldTheme.Label(cipherPanel.transform, "CipherHeading", "CIPHER RECOVERED", 17,
                 new Vector2(0, .53f), Vector2.one, TextAnchor.MiddleRight);
             heading.color = GoldTheme.Teal;
-            cipherNote = GoldTheme.Label(cipherPanel.transform, "CipherNote", "", 18,
+            cipherNote = GoldTheme.Label(cipherPanel.transform, "CipherNote", "", 26,
                 Vector2.zero, new Vector2(1, .54f), TextAnchor.MiddleRight);
             cipherPanel.SetActive(false);
 

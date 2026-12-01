@@ -187,6 +187,55 @@ namespace Possession.Level04Gold.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator EjectedEngineerRetracesTheControlledRouteWithoutTeleporting()
+        {
+            var engineer = engineers[0];
+            var possession = spirit.GetComponent<PossessionController>();
+            var charges = spirit.GetComponent<PossessionCharge>();
+            while (charges.TryCollect()) { }
+
+            Vector3 patrolStartedAt = engineer.transform.position;
+            engineer.enabled = true;
+            float deadline = Time.time + 6f;
+            while (HorizontalDistance(engineer.transform.position, patrolStartedAt) <= .8f
+                && Time.time < deadline) yield return null;
+            Assert.That(HorizontalDistance(engineer.transform.position, patrolStartedAt), Is.GreaterThan(.8f));
+            Vector3 behind = engineer.transform.position - engineer.transform.forward * 2.5f;
+            behind.y = engineer.transform.position.y;
+            spirit.RestoreAt(behind);
+            Physics.SyncTransforms();
+            Assert.That(possession.TryPossess(engineer), Is.True);
+            Vector3 possessionPoint = engineer.transform.position;
+
+            var body = engineer.GetComponent<CharacterController>();
+            Vector3 controlledDirection = engineer.transform.forward;
+            controlledDirection.y = 0f;
+            deadline = Time.time + 3f;
+            while (HorizontalDistance(engineer.transform.position, possessionPoint) < 1.8f
+                && Time.time < deadline)
+            {
+                body.Move(controlledDirection * engineer.MoveSpeed * Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(HorizontalDistance(engineer.transform.position, possessionPoint), Is.GreaterThan(1.5f));
+
+            Vector3 releasedAt = engineer.transform.position;
+            Assert.That(possession.TryEject(false), Is.True);
+            Assert.That(HorizontalDistance(engineer.transform.position, releasedAt), Is.LessThan(.03f),
+                "Ejection must not snap the Engineer back to its starting point.");
+            Assert.That(engineer.IsReturningHome, Is.True);
+            spirit.RestoreAt(releasedAt + Vector3.forward * 4f);
+            Physics.SyncTransforms();
+
+            deadline = Time.time + 12f;
+            while (engineer.IsReturningHome && Time.time < deadline) yield return null;
+            Assert.That(engineer.IsReturningHome, Is.False,
+                $"The Engineer did not finish walking back. Current={engineer.transform.position}, destination={engineer.ReturnDestination}, returnIndex={Read<int>(engineer, "returnIndex")}");
+            Assert.That(HorizontalDistance(engineer.transform.position, possessionPoint), Is.LessThan(.4f),
+                "The Engineer must walk back to where the player originally possessed it.");
+        }
+
         private static float HorizontalDistance(Vector3 a, Vector3 b)
         { a.y = b.y = 0f; return Vector3.Distance(a, b); }
 
