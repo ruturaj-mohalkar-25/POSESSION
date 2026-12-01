@@ -1,0 +1,36 @@
+name: Publish Gold analytics dashboard
+
+on:
+  push:
+    branches: [analytics-gold-review]
+    paths:
+      - Docs/dashboard/**
+      - Tests/dashboard/**
+      - firebase.json
+      - .github/workflows/firebase-hosting-live.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: possession-analytics-live
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check dashboard calculations and quota handling
+        run: node --test Tests/dashboard/analytics.test.cjs
+      - name: Publish dashboard to live Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_POSSESSION_ANALYTICS }}
+          projectId: possession-analytics
+          channelId: live
