@@ -12,6 +12,7 @@ namespace Possession
         private Button[] cards;
         private Image[] borders;
         private Text[] statuses;
+        private Button[] difficulties;
         private float aspect;
         private Texture2D roundTexture;
         private Sprite rounded;
@@ -89,7 +90,19 @@ namespace Possession
                 GoldTheme.Fill(label.rectTransform,new Vector2(.04f,.14f),new Vector2(.96f,.28f)); GoldTheme.Style(label,40,TextAnchor.MiddleCenter);
                 statuses[i]=Label(card.transform,"Selection status","",22,new Vector2(.04f,.035f),new Vector2(.96f,.13f));
             }
-            launch=GoldTheme.Button(selection.transform,"Play selected level","PLAY LEVEL 1",new Vector2(.30f,.035f),new Vector2(.70f,.135f),true);
+            Label(selection.transform,"Difficulty title","DIFFICULTY",22,new Vector2(.20f,.145f),new Vector2(.34f,.20f));
+            difficulties = new Button[3];
+            string[] difficultyNames = { "EASY", "MEDIUM", "HARD" };
+            for (int i=0;i<difficulties.Length;i++)
+            {
+                int value=i;
+                difficulties[i]=GoldTheme.Button(selection.transform,"Difficulty "+difficultyNames[i],difficultyNames[i],
+                    new Vector2(.35f+i*.13f,.145f),new Vector2(.47f+i*.13f,.20f));
+                difficulties[i].onClick.AddListener(()=>controller.OnDifficultyButton((GameDifficulty)value));
+                difficulties[i].GetComponent<Image>().sprite=rounded;
+                difficulties[i].GetComponent<Image>().type=Image.Type.Sliced;
+            }
+            launch=GoldTheme.Button(selection.transform,"Play selected level","PLAY LEVEL 1",new Vector2(.30f,.025f),new Vector2(.70f,.125f),true);
             launch.onClick.AddListener(controller.OnPlaySelectedLevel);
             launch.GetComponent<Image>().sprite=rounded;launch.GetComponent<Image>().type=Image.Type.Sliced;
             foreach(var text in main.GetComponentsInChildren<Text>(true).Concat(selection.GetComponentsInChildren<Text>(true)))
@@ -120,6 +133,16 @@ namespace Possession
             }
             launch.interactable=controller.CanPlayLevel(controller.SelectedLevelIndex);
             launch.GetComponentInChildren<Text>().text="PLAY LEVEL "+(controller.SelectedLevelIndex+1);
+            if(difficulties!=null)for(int i=0;i<difficulties.Length;i++)
+            {
+                bool selected=(int)controller.SelectedDifficulty==i;
+                var colors=difficulties[i].colors;
+                colors.normalColor=selected?GoldTheme.Teal:GoldTheme.Secondary;
+                colors.highlightedColor=Color.Lerp(colors.normalColor,Color.white,.15f);
+                colors.selectedColor=colors.highlightedColor;
+                colors.pressedColor=Color.Lerp(colors.normalColor,Color.black,.2f);
+                difficulties[i].colors=colors;
+            }
         }
 
         private void Update()
@@ -148,8 +171,8 @@ namespace Possession
                 // Five cards: one row when wide, three rows of two when narrow
                 float width=narrow?.445f:.175f;
                 float left=narrow?.04f+(i%2)*.475f:.03f+i*.19f;
-                float bottom=narrow?.60f-(i/2)*.21f:.19f;
-                GoldTheme.Fill((RectTransform)borders[i].transform,new Vector2(left,bottom),new Vector2(left+width,bottom+(narrow?.19f:.60f)));
+                float bottom=narrow?.62f-(i/2)*.19f:.23f;
+                GoldTheme.Fill((RectTransform)borders[i].transform,new Vector2(left,bottom),new Vector2(left+width,bottom+(narrow?.17f:.56f)));
             }
         }
 

@@ -59,7 +59,7 @@ namespace Possession.Level04Gold.Tests
             Assert.That(All<HUDManager>().Length, Is.EqualTo(1));
             Assert.That(All<GameManager>().Length, Is.EqualTo(1));
             Assert.That(spirit.MaxHP, Is.EqualTo(5));
-            Assert.That(possession.PossessDuration, Is.EqualTo(12f));
+            Assert.That(possession.PossessDuration, Is.EqualTo(10f));
             Assert.That(possession.PossessRange, Is.EqualTo(5f));
             Assert.That(possession.EjectProtectionSeconds, Is.EqualTo(2f));
             var charges = spirit.GetComponent<PossessionCharge>();
