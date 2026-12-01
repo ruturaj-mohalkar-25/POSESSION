@@ -35,7 +35,7 @@ public sealed class CampaignJumpLimitsTests {
    Assert.That(body.position.z,Is.LessThan(1001.4f),scene+" must stay inside boundary.");
   }
  }
- [UnityTest] public IEnumerator FirstThreeStagesUseAShortVisibleGroundJump(){
+ [UnityTest] public IEnumerator FirstThreeStagesJumpAboveCratesButBelowBoundaryHeight(){
   foreach(var scene in CampaignLevels.SceneNames){EventBus.Clear();Time.timeScale=1;yield return SceneManager.LoadSceneAsync(scene);yield return null;
    foreach(var e in Object.FindObjectsByType<EnemyContactDamage>(FindObjectsSortMode.None))e.enabled=false;
    var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);floor.transform.position=new Vector3(1000,-.5f,1000);floor.transform.localScale=new Vector3(20,1,20);
@@ -43,7 +43,26 @@ public sealed class CampaignJumpLimitsTests {
    spirit.RestoreAt(new Vector3(1000,collider.bounds.extents.y+.03f,1000));yield return new WaitForSeconds(.25f);
    float start=collider.bounds.min.y,peak=start;spirit.RequestJump();float until=Time.time+1.5f;
    while(Time.time<until){peak=Mathf.Max(peak,collider.bounds.min.y);yield return null;}
-   Assert.That(peak-start,Is.InRange(.6f,1.4f),scene+" short jump should stay visible without reaching architecture.");
+   Assert.That(peak-start,Is.InRange(2.3f,2.8f),scene+" ground jump must clear hiding crates without reaching the 2.9 m boundary.");
+  }
+ }
+ [UnityTest] public IEnumerator SpiritCanJumpFromFloorOntoTheActualHidingCrate(){
+  foreach(var scene in CampaignLevels.SceneNames){
+   EventBus.Clear();Time.timeScale=1;yield return SceneManager.LoadSceneAsync(scene);yield return null;
+   foreach(var e in Object.FindObjectsByType<EnemyContactDamage>(FindObjectsSortMode.None))e.enabled=false;
+   var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);floor.transform.position=new Vector3(1000,-.5f,1000);floor.transform.localScale=new Vector3(20,1,20);
+   var crate=new GameObject("Jump fixture crate");crate.transform.position=new Vector3(1000,0,1000);HidingCrate.Build(crate.transform);
+   var top=crate.GetComponent<Collider>().bounds.max.y;
+   var spirit=Object.FindFirstObjectByType<SpiritController>();var body=spirit.GetComponent<Rigidbody>();var capsule=spirit.GetComponent<Collider>();
+   spirit.RestoreAt(new Vector3(1000,capsule.bounds.extents.y+.03f,997));
+   var driver=spirit.gameObject.AddComponent<CampaignJumpInput>();driver.Spirit=spirit;
+   yield return new WaitForSeconds(.3f);Assert.That(spirit.IsGrounded,Is.True,scene);
+   spirit.RequestJump();yield return new WaitForSeconds(.3f);
+   float until=Time.time+1.7f;
+   while(Time.time<until){driver.Input=new Vector2(0,Mathf.Clamp((1000-body.position.z)/(spirit.MoveSpeed*Time.fixedDeltaTime),-1,1));yield return null;}
+   driver.Input=Vector2.zero;yield return new WaitForSeconds(.35f);
+   Assert.That(spirit.IsGrounded,Is.True,scene);
+   Assert.That(capsule.bounds.min.y,Is.EqualTo(top).Within(.12f),scene+" must allow the floor-to-cover escape jump.");
   }
  }
  [UnityTest] public IEnumerator TutorialKeepsItsExistingJump(){EventBus.Clear();Time.timeScale=1;yield return SceneManager.LoadSceneAsync(TutorialScene.Name);yield return null;Assert.That(Object.FindFirstObjectByType<SpiritController>().JumpSpeed,Is.EqualTo(8f));}
