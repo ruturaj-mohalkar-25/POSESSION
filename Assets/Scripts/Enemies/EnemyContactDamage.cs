@@ -53,6 +53,13 @@ namespace Possession
 
         private void Awake()
         {
+            if (CampaignDifficulty.AppliesTo(gameObject.scene.name))
+            {
+                spotReactionTime = CampaignDifficulty.DetectionReactionSeconds;
+                shootInterval = CampaignDifficulty.AttackCooldown(shootInterval);
+                smashCooldown = CampaignDifficulty.AttackCooldown(smashCooldown);
+                touchCooldown = CampaignDifficulty.AttackCooldown(touchCooldown);
+            }
             enemy = GetComponent<EnemyBase>();
             ownCollider = GetComponent<Collider>();
             renderers = GetComponentsInChildren<Renderer>(true);

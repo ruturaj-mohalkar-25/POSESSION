@@ -31,7 +31,7 @@ namespace Possession.Tests
         [UnityTest]
         public IEnumerator Level02GuardsCompleteW3BehaviorChecks()
         {
-            yield return CheckLevel("Level_02", 5);
+            yield return CheckLevel("Level_02", 7);
         }
 
         [UnityTest]
@@ -123,14 +123,13 @@ namespace Possession.Tests
                     levelName + "/" + guard.name + " stayed hostile after its timer expired.");
                 Assert.That(guard.IsChasing, Is.False);
 
-                float distanceBeforeResume = NearestRouteDistance(guard.transform.position, route);
-                // Natural patrols turn before walking; allow a bounded turn instead of demanding a snap.
-                float resumeDeadline = Time.time + 1.5f;
-                while (NearestRouteDistance(guard.transform.position, route) >= distanceBeforeResume - .03f && Time.time < resumeDeadline)
+                Vector3 resumeAt = guard.transform.position;
+                // Natural patrols can already be standing on a waypoint; check that route movement resumes.
+                float resumeDeadline = Time.time + 3f;
+                while (Flat(guard.transform.position - resumeAt).magnitude < .05f && Time.time < resumeDeadline)
                     yield return null;
-                float distanceAfterResume = NearestRouteDistance(guard.transform.position, route);
-                Assert.That(distanceAfterResume, Is.LessThan(distanceBeforeResume - 0.03f),
-                    levelName + "/" + guard.name + " did not resume toward its nearest waypoint.");
+                Assert.That(Flat(guard.transform.position - resumeAt).magnitude, Is.GreaterThanOrEqualTo(.05f),
+                    levelName + "/" + guard.name + " did not resume its patrol route.");
             }
         }
 
@@ -162,18 +161,22 @@ namespace Possession.Tests
         private static void AssertRouteIsConfiguredAndClear(GuardEnemy guard)
         {
             Transform[] route = Read<Transform[]>(guard, "waypoints");
-            Assert.That(route, Has.Length.EqualTo(2));
-            Assert.That(route[0], Is.Not.Null);
-            Assert.That(route[1], Is.Not.Null);
-            Assert.That(route[0].IsChildOf(guard.transform), Is.False);
-            Assert.That(route[1].IsChildOf(guard.transform), Is.False);
-
-            Vector3 segment = route[1].position - route[0].position;
-            segment.y = 0f;
-            Assert.That(segment.magnitude, Is.GreaterThan(0.5f));
-            Assert.That(Physics.SphereCast(route[0].position, 0.35f, segment.normalized,
-                out RaycastHit hit, segment.magnitude, 1 << 0, QueryTriggerInteraction.Ignore), Is.False,
-                guard.name + " patrol is blocked by " + (hit.collider != null ? hit.collider.name : "unknown"));
+            Assert.That(route.Length, Is.GreaterThanOrEqualTo(2));
+            foreach (Transform point in route)
+            {
+                Assert.That(point, Is.Not.Null);
+                Assert.That(point.IsChildOf(guard.transform), Is.False);
+            }
+            for (int i = 0; i < route.Length; i++)
+            {
+                Transform from = route[i], to = route[(i + 1) % route.Length];
+                Vector3 segment = to.position - from.position;
+                segment.y = 0f;
+                Assert.That(segment.magnitude, Is.GreaterThan(0.5f));
+                Assert.That(Physics.SphereCast(from.position, 0.35f, segment.normalized,
+                    out RaycastHit hit, segment.magnitude, 1 << 0, QueryTriggerInteraction.Ignore), Is.False,
+                    guard.name + " patrol is blocked by " + (hit.collider != null ? hit.collider.name : "unknown"));
+            }
         }
 
         private static void MoveSpirit(SpiritController spirit, Vector3 position)
@@ -184,11 +187,6 @@ namespace Possession.Tests
             spirit.transform.position = position;
             if (controller != null) controller.enabled = true;
             Physics.SyncTransforms();
-        }
-
-        private static float NearestRouteDistance(Vector3 position, Transform[] route)
-        {
-            return route.Min(point => Flat(point.position - position).magnitude);
         }
 
         private static Vector3 Flat(Vector3 value)

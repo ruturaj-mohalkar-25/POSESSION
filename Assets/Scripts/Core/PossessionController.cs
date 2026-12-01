@@ -52,6 +52,8 @@ namespace Possession
         private void Awake()
         {
             spirit = GetComponent<SpiritController>();
+            if (CampaignDifficulty.AppliesTo(gameObject.scene.name))
+                possessDuration = CampaignDifficulty.PossessionSeconds;
             shieldVisual = GetComponent<EjectShieldVisual>();
             if (shieldVisual == null) shieldVisual = gameObject.AddComponent<EjectShieldVisual>();
         }

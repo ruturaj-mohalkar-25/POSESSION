@@ -45,8 +45,8 @@ namespace Possession.Warehouse.Tests
             // No fake health plus: the old placeholder looked like a pickup but never healed
             Assert.That(GameObject.Find("Health_Pickup_Placement"),Is.Null);
             Assert.That(Camera.main.GetComponent<CameraFollow>(),Is.Not.Null);
-            Assert.That(GameManager.Instance.LevelTimer,Is.InRange(418f,420f));
-            Assert.That(level.Possession.PossessDuration,Is.EqualTo(12f));
+            Assert.That(GameManager.Instance.LevelTimer,Is.InRange(358f,360f));
+            Assert.That(level.Possession.PossessDuration,Is.EqualTo(10f));
             Assert.That(level.Spirit.MaxHP,Is.EqualTo(5),"Use integration's shared Spirit health.");
             var charges=level.Spirit.GetComponent<PossessionCharge>();
             Assert.That(charges.Count,Is.EqualTo(1));Assert.That(charges.MaxCharges,Is.EqualTo(3));

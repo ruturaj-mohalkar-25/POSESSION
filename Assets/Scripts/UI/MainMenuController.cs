@@ -16,6 +16,7 @@ namespace Possession
         // Level 0 is the tutorial; it sits before Level 1 on the level select and is always playable.
         public const int Level0Index = -1;
         public int SelectedLevelIndex { get; private set; }
+        public GameDifficulty SelectedDifficulty => CampaignDifficulty.Current;
         private ReferenceMenuView presentation;
         private bool loading;
 
@@ -51,6 +52,12 @@ namespace Possession
         {
             if (!IsAvailable(index)) return;
             SelectedLevelIndex = index;
+            presentation?.Refresh();
+        }
+
+        public void OnDifficultyButton(GameDifficulty difficulty)
+        {
+            CampaignDifficulty.Select(difficulty);
             presentation?.Refresh();
         }
 

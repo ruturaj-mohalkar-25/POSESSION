@@ -52,6 +52,7 @@ namespace Possession
 
         private void Start()
         {
+            levelTime = CampaignDifficulty.LevelSeconds(SceneManager.GetActiveScene().name, levelTime);
             levelTimer = levelTime;
             currentState = LevelState.InProgress;
         }

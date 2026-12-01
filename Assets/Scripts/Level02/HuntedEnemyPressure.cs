@@ -12,7 +12,12 @@ namespace Possession
         private Level02Director level;
         private float readyAt = -1f;
         private float nextHit;
-        private void Awake() => enemy = GetComponent<EnemyBase>();
+        private void Awake()
+        {
+            enemy = GetComponent<EnemyBase>();
+            if (CampaignDifficulty.AppliesTo(gameObject.scene.name))
+                hitInterval = CampaignDifficulty.AttackCooldown(hitInterval);
+        }
         private void OnDisable() => readyAt = -1f;
         private void Update()
         {
