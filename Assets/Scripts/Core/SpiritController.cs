@@ -68,12 +68,32 @@ namespace Possession
         {
             if (!CanControl || rb.isKinematic) return;
             RefreshGrounding();
+            SetSlippery(!isGrounded);
             rb.linearVelocity = new Vector3(moveInput.x * moveSpeed, rb.linearVelocity.y, moveInput.y * moveSpeed);
             if (Time.time > jumpRequestedUntil || (!isGrounded && Time.time - lastGroundedAt > CoyoteSeconds)) return;
             jumpRequestedUntil = lastGroundedAt = float.NegativeInfinity;
             isGrounded = false;
+            SetSlippery(true);
             // A consistent launch speed, independent of Rigidbody mass and downward landing velocity.
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, CampaignJumpRules.Speed(gameObject.scene, jumpForce, groundSupport), rb.linearVelocity.z);
+        }
+
+        // In the air Spirit has no friction, so pushing into a crate or wall while rising cannot drag the jump down.
+        // On the ground the default friction stays, which keeps ramps and stairs from sliding.
+        private static PhysicsMaterial airborneMaterial;
+        private bool isSlippery;
+
+        private void SetSlippery(bool slippery)
+        {
+            if (body == null || slippery == isSlippery) return;
+            isSlippery = slippery;
+            if (slippery && airborneMaterial == null)
+                airborneMaterial = new PhysicsMaterial("SpiritAirborne")
+                {
+                    dynamicFriction = 0f, staticFriction = 0f,
+                    frictionCombine = PhysicsMaterialCombine.Minimum, hideFlags = HideFlags.DontSave
+                };
+            body.sharedMaterial = slippery ? airborneMaterial : null;
         }
 
         private void RefreshGrounding()

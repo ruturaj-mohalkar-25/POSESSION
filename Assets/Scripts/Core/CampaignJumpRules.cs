@@ -5,10 +5,10 @@ namespace Possession
 {
     public static class CampaignJumpRules
     {
-        // A 2.28 m hiding crate must remain reachable from the floor.
-        // Keep the short cover hop so the next jump cannot reach the boundary.
-        public const float GroundSpeed = 7.2f;
-        public const float CoverSpeed = 2.5f;
+        // Floor jump: about 3.2 m, enough for every crate and cover block (tallest 2.7 m).
+        // Cover hop: about 1.3 m, so a jump from cover tops out near 4 m, under the 6 m boundary walls.
+        public const float GroundSpeed = 8f;
+        public const float CoverSpeed = 5f;
         public static float Speed(Scene scene, float configured, Collider support = null)
         {
             // Tutorial and two-storey stage retain their independently authored movement.
